@@ -1,0 +1,1454 @@
+{
+  "baseline": "3cee1e65211ab3b75989a01d37235e4e530b8483",
+  "baseline_stale_precheck": {
+    "evidence": 1,
+    "posterior": 0.75,
+    "verdict": "ACCEPTED",
+    "verified_after_policy_change": false
+  },
+  "duplicate": {
+    "concurrent": [
+      "ACCEPTED",
+      "DUPLICATE"
+    ],
+    "evidence_immutable": true,
+    "replay_after_revoke": "INVALID_AUTH_OR_BINDING",
+    "replay_while_trusted": "DUPLICATE",
+    "state": {
+      "accepted": [
+        {
+          "digest": "e0060c9e344996e876414993f24f89d4235e7af18184008925f9005af4c2e512",
+          "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+          "fingerprint": "48f2c1b3bee91f7e74fb561c83c45f0f8b7a6d1af1e9b9e1d57f4f5c117226e7",
+          "policy_revision": 1
+        }
+      ],
+      "grant_pin": "48f2c1b3bee91f7e74fb561c83c45f0f8b7a6d1af1e9b9e1d57f4f5c117226e7",
+      "key_revoked_at": 2,
+      "phase": "ACCEPTED",
+      "policy_revision": 2,
+      "posterior": 0.75
+    }
+  },
+  "failures": [],
+  "ordered": {
+    "accept_first": {
+      "evidence_unchanged_by_revocation": true,
+      "initial_verdict": "ACCEPTED",
+      "invalid_signature_with_revoked_key": "INVALID_AUTH_OR_BINDING",
+      "post_revocation_replay": "INVALID_AUTH_OR_BINDING",
+      "revoke_revision": 2,
+      "state": {
+        "accepted": [
+          {
+            "digest": "67e7a02d32bea2c9f465f851f090cc81e60c32191f92673063da65efcaf9157a",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "027447b702722d83acd53888c2e492ae2a1167c1d9f6ccdd949c79d1b919d68a",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "027447b702722d83acd53888c2e492ae2a1167c1d9f6ccdd949c79d1b919d68a",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      }
+    },
+    "revoke_first": {
+      "evidence_unchanged_by_revocation": true,
+      "initial_verdict": "INVALID_AUTH_OR_BINDING",
+      "invalid_signature_with_revoked_key": "INVALID_AUTH_OR_BINDING",
+      "post_revocation_replay": "INVALID_AUTH_OR_BINDING",
+      "revoke_revision": 2,
+      "state": {
+        "accepted": [],
+        "grant_pin": "38c59061cc54342c04c13260ad82b4a471fc1e4545e11f7b6674ffdcefd836c6",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      }
+    }
+  },
+  "process_cuts": [
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "d3dfd00f4b08ef733a05be04bedc2c6974e6c34ca0141107e0e79e9de238507e",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "08f501b7e361111332fd49a916ce163ba4b1addb8518d939fb774f9f0eb9c165",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "08f501b7e361111332fd49a916ce163ba4b1addb8518d939fb774f9f0eb9c165",
+        "key_revoked_at": null,
+        "phase": "RETIRED",
+        "policy_revision": 1,
+        "posterior": 0.75
+      },
+      "before_restart_evidence": 1,
+      "before_restart_phase": "AWAIT_RESULT",
+      "before_restart_revision": 1,
+      "cut": "before_apply_commit",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "INACTIVE",
+      "uncommitted_journal_bytes": 0
+    },
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "7eb43281bd7a3e35e0be759ff0beca66c0abe3defc3334f5b25ea1576a3bbaea",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "19fa8730f200776e47913f561a5a31599972640f3a78a50bd4699d2258c3186d",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "19fa8730f200776e47913f561a5a31599972640f3a78a50bd4699d2258c3186d",
+        "key_revoked_at": null,
+        "phase": "RETIRED",
+        "policy_revision": 1,
+        "posterior": 0.75
+      },
+      "before_restart_evidence": 1,
+      "before_restart_phase": "AWAIT_RESULT",
+      "before_restart_revision": 1,
+      "cut": "apply_sql_uncommitted",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "INACTIVE",
+      "uncommitted_journal_bytes": 16928
+    },
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "d89edea9e3edd2d711ef48888c8a1ed18090ad0523f1160974d6b499108b6203",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "76de0d1bdbc13cb33e18405d857a37471f26aed2c861e810925c4a5e51738f66",
+            "policy_revision": 1
+          },
+          {
+            "digest": "9d96aa6012a4ef57781cb7412a09f3c857a0d4d5bbd020fc637b1c9448ca49f8",
+            "eid": "2eac28281b11a9b075cea2f2932cdbeda691b18da87839ca2f6a5c119d9374d5",
+            "fingerprint": "76de0d1bdbc13cb33e18405d857a37471f26aed2c861e810925c4a5e51738f66",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "76de0d1bdbc13cb33e18405d857a37471f26aed2c861e810925c4a5e51738f66",
+        "key_revoked_at": null,
+        "phase": "ACCEPTED",
+        "policy_revision": 1,
+        "posterior": 0.8999999999999999
+      },
+      "before_restart_evidence": 2,
+      "before_restart_phase": "ACCEPTED",
+      "before_restart_revision": 1,
+      "cut": "after_apply_commit",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "DUPLICATE",
+      "uncommitted_journal_bytes": 0
+    },
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "7725bcca7efc70dc129bdb7b8e1e29fde8d44b0f1f974ec28f6f97d9013be34e",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "d3e6157d9ed5d07e4cc1e84faf1b07104aef6d44fe1fd6084c220a8a218e6fc6",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "d3e6157d9ed5d07e4cc1e84faf1b07104aef6d44fe1fd6084c220a8a218e6fc6",
+        "key_revoked_at": null,
+        "phase": "RETIRED",
+        "policy_revision": 1,
+        "posterior": 0.75
+      },
+      "before_restart_evidence": 1,
+      "before_restart_phase": "AWAIT_RESULT",
+      "before_restart_revision": 1,
+      "cut": "before_revocation_commit",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "INACTIVE",
+      "uncommitted_journal_bytes": 0
+    },
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "60439433d150edefc9b32d8145b56857f5205127d5292a307378fcf7286e7bca",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "5ae6391dc841be3c1af82a94ba6dcbea1b89878cc3e56651cd8153535e74d41f",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "5ae6391dc841be3c1af82a94ba6dcbea1b89878cc3e56651cd8153535e74d41f",
+        "key_revoked_at": null,
+        "phase": "RETIRED",
+        "policy_revision": 1,
+        "posterior": 0.75
+      },
+      "before_restart_evidence": 1,
+      "before_restart_phase": "AWAIT_RESULT",
+      "before_restart_revision": 1,
+      "cut": "revoke_sql_uncommitted",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "INACTIVE",
+      "uncommitted_journal_bytes": 16928
+    },
+    {
+      "after_restart": {
+        "accepted": [
+          {
+            "digest": "b1a6e24bf7d7814ec50b7aad60a61ec564e5ab1a58f585fa905941d245f5436d",
+            "eid": "47a80787b0310c5f52b8ebab3dd5dcd9e896c972123873ea41ffdc214f7d9c14",
+            "fingerprint": "9247fd0d60ea8efda9e951cf11dd6b6a1992cd54ac5407d1cc08de2b6b141d57",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "9247fd0d60ea8efda9e951cf11dd6b6a1992cd54ac5407d1cc08de2b6b141d57",
+        "key_revoked_at": 2,
+        "phase": "RETIRED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "before_restart_evidence": 1,
+      "before_restart_phase": "AWAIT_RESULT",
+      "before_restart_revision": 2,
+      "cut": "after_revocation_commit",
+      "earlier_evidence_preserved": true,
+      "exit": -9,
+      "replay": "INVALID_AUTH_OR_BINDING",
+      "uncommitted_journal_bytes": 0
+    }
+  ],
+  "races": [
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "15852acfca6d9bf74c6abcbc58dae371985a434085f250419eb4f0d7ca28ebe6",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "41829b3972744440f765fb58f479b448c79ec93a32df3d9f1daea34bbda6abc9",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "449986d4e9bfa85ee6bbe193ded93fa0deb0671e935049a4bee238971ba30caf",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "449986d4e9bfa85ee6bbe193ded93fa0deb0671e935049a4bee238971ba30caf",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "a9e412292e1207195b93e8c8f39f2e5dad51eea5085653fcacf38353b92695a3",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "772eca413ec486c80c5d93ea0e6d40f869c8be3fdab75f6676967fb9a4b6b37e",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "06fdc399ed7fc386124b046f204bc5de910bed7b569357ea1c8cf4bbca285139",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "06fdc399ed7fc386124b046f204bc5de910bed7b569357ea1c8cf4bbca285139",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "593eab0e4ed5d6ed464ffb25807732267e756da363aa02c68c73b163fde26f8d",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "7c81fd7413f23b8bc18c2b3a3a3653770085f3f90ebdbb937443fc8972fe6fa6",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "7c81fd7413f23b8bc18c2b3a3a3653770085f3f90ebdbb937443fc8972fe6fa6",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "b2ee4aa53f6786da77e2fc97bf86ba8a6d26e25062e9d28bf8a68e06fc6b8198",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "c0276c31ecf5fed93fca0eb56dcd9af9c768bee1dc2f86cbe07c4330a8aca16a",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "c0276c31ecf5fed93fca0eb56dcd9af9c768bee1dc2f86cbe07c4330a8aca16a",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "a34a7cacd628eef2feeb1105e128ed18ce4d860e46ab8d032b165b1cff886b74",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "ec310ea188069278c34ca23e422a40467642b9e71922b7bb82acf3185c37307a",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "ec310ea188069278c34ca23e422a40467642b9e71922b7bb82acf3185c37307a",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "cf787e44882d30760828ce64ab16d3958fd42d1f14156709f15873c6c1870224",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "f064125f0e842dc613982a1eb550944ffca4ec51228faea32dcfeaf12dc1771f",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "f064125f0e842dc613982a1eb550944ffca4ec51228faea32dcfeaf12dc1771f",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "14851f147307eacef18b24babc0da1fe520661dd632ad7419e5350f550277d30",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "a51c6777f0f9438ea5d9ffbbdc3a31c58a0b35c6a3dda4022b610d735013be72",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "639bf31c0310a9044acb4f0d7bf32aebe14614513a2e1599a3183e85a68b40a5",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "b0a4aa9aa75bfba44c191c7fee08770d0b390688c1aaaa1f5a267ceee4b528c2",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "b0a4aa9aa75bfba44c191c7fee08770d0b390688c1aaaa1f5a267ceee4b528c2",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "08e418900eea06b52080f6bfbfd4dfbe515ddc30a0f58ac1033571c1f9d20fb5",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "b5c1f1c95a6649b90e31a3f13442656f89004faf9f11f7e5002152fca6f0d8c6",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "b5c1f1c95a6649b90e31a3f13442656f89004faf9f11f7e5002152fca6f0d8c6",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "78ceb6f8ebface6e7e01b2eca3114772c122e8ba3b4bf2803e9d8805f4156c2a",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "7f45e5da465a5527f044ba77a32e1ad8a7cfafc5a7d14ca3ca2057395b790be7",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "7f45e5da465a5527f044ba77a32e1ad8a7cfafc5a7d14ca3ca2057395b790be7",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "9b16acd8ec2b49426a6f9a745ea193d2354915e4a866f99d47f6b70b3c9e51d1",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "2fd41e150a8f85eab7fe632333d8870a0e1a8c1c9eb1fcabeec1eba5aa8700e1",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "2fd41e150a8f85eab7fe632333d8870a0e1a8c1c9eb1fcabeec1eba5aa8700e1",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "f193c5a85afbcfab224eca61fbd72147246da6629158f679bcb6d3e7e7877ae9",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "dcdac47753110f4f1f2c9885914bbe45bb76906469a1bc1aaeb9290189c29240",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "dcdac47753110f4f1f2c9885914bbe45bb76906469a1bc1aaeb9290189c29240",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "6b77062bc61b7d7095a1ed3797566fb2e417d0ac6f5e0d35d8f9ecd6ff37076e",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [],
+        "grant_pin": "64fc7879020ed2550497d9fc8bcaeacc0c657fbfc76bf28e3e665f57198bce2e",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 4189,
+      "state": {
+        "accepted": [
+          {
+            "digest": "27c24d3ad643921d05f203e98f301c097090c2ae8001a40e5a81ea3a619bd674",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "ea9627251084a384f312aaeec7321a0dad4f82228fc5466f023dc16af9f2d8cd",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "ea9627251084a384f312aaeec7321a0dad4f82228fc5466f023dc16af9f2d8cd",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "4b186b31251a4ef7ec3ff727e0ba031d7c1b334478a97df8eb795594493a7891",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "2a51a38b047376f4e86eeaccd384c1528fda1360cded0f4dd8045bfa7eaa8cea",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "2a51a38b047376f4e86eeaccd384c1528fda1360cded0f4dd8045bfa7eaa8cea",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "10f80e8e10040018fff379a59f614c9db5aac0d95035828083397c16b476b492",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "481a6bc709457a81be317bee179554bee91affabad96ec354a77011e7a7d5615",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "481a6bc709457a81be317bee179554bee91affabad96ec354a77011e7a7d5615",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "a5a73eeccb06ba68c7819bdfe005bd2cee552a7c71e9cb450d5015f5f038678b",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "d8552577cefc07cc5e3e7f285094bbced8535a2c794a00319b74302ae040aab8",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "eb3c7d2439ff4e4acecf1b8d5a4fecd69dddb2c9ab74192379aea1c36daa713e",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "eb3c7d2439ff4e4acecf1b8d5a4fecd69dddb2c9ab74192379aea1c36daa713e",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "891cf085ead6c4999c421e0b5f0da5b724d197faeb5fa7f3136b63a603fe44c2",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "867d3c20129832c56e6ba0fa4fecde3cae1ce4f46cfdeab5404f175ee99662c1",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "867d3c20129832c56e6ba0fa4fecde3cae1ce4f46cfdeab5404f175ee99662c1",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "2b58b9d1e8127c9c93543eb3569680c7cc84f88c9644f02c93c4511c731e000f",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "ebc5fc9bf9c2629dc73c63a574e12b00098199f9b26f2fe043bf983857d1ba59",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "9cf460fec19fcfb2441f6055b49f86c90ad3f25160776ccfc2b6b4abc1fb83a9",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "3119a3a57b5927599ba83cc7dda5420f90da2dd4eb993586f7193303c34b4e11",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "3119a3a57b5927599ba83cc7dda5420f90da2dd4eb993586f7193303c34b4e11",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "97e681bb0d3e060f8e53d7d852c2979eb23a3edb8538bb54dd8dae04ddc6339c",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "84a668590798bac1846d501616df1a7a2e32a7c15bf4c5e563ab6debf04f3e1b",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "84a668590798bac1846d501616df1a7a2e32a7c15bf4c5e563ab6debf04f3e1b",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "a03630a2713f541795cbad5c4d755f9528b8a774d3e8c271a1d5f79c70d8fc87",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "75565faee9dbe53cfd86ff4ff35b64215186495efba8f3d280e175b11ec8a4d8",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "3455f47e76615cc739a40cbba356ec028df1e954d647f942aeba9988a2cc4622",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "3455f47e76615cc739a40cbba356ec028df1e954d647f942aeba9988a2cc4622",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "d527298112449bb8feae323e7fec74ab4d9727174839e71df7e3c450fca1e027",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "8c1207d4434a27f3262fb453555a0780afbb39b118f5f8103580a83a6a33ab18",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "164c6f29ea4d41a9d463968104f0759230bb98021433f1182c9e970383417798",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "fb90895c396ea34df3a582ff905d30e656db48c67ec581559652d7af818fb065",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "fb90895c396ea34df3a582ff905d30e656db48c67ec581559652d7af818fb065",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "dba8c28da77ad1d79e45380f4d4322cda18c05d6119c9750944e5b7bd28df145",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "42e7a619adc85dbb59f95eebc60ac1fbf858843db95634682e86135ceba654f2",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "3dd4d6e37bbac8ecc3d65b1a934977f0d680a51cd6858b56bab31d726694d8c8",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "3dd4d6e37bbac8ecc3d65b1a934977f0d680a51cd6858b56bab31d726694d8c8",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 20387,
+      "state": {
+        "accepted": [],
+        "grant_pin": "b474a060e63425334da557789e91b5c6c076c151edcf6d8d2ecd5e269a23d468",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 20387,
+      "state": {
+        "accepted": [
+          {
+            "digest": "85e244968553a21fa8edfcea6390f29ff848152a15a5a73df54973d51fc7efaf",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "306577f08e4478b8b57a9e38f965ccb96599b09737d75d79ab5b5ffda97db67b",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "306577f08e4478b8b57a9e38f965ccb96599b09737d75d79ab5b5ffda97db67b",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "aeccd3ba944197ac68f5a47bda17aefa98dd26f21b7a51b12861e640a0bf8e4a",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "7fc1b1ae56b1f785e03ed86fe07b3322efa37a0ca6bf2bb92e10ece3e74c71fd",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "7fc1b1ae56b1f785e03ed86fe07b3322efa37a0ca6bf2bb92e10ece3e74c71fd",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "a7b39bff405758e12c64eb7978e0170d9e982e4e1c50906effb9b3ce0ba3bb35",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "c25b63bc41cc52f16c4271c50b4dfa62f7359af99333f5663c5963dd0a1624ea",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "c25b63bc41cc52f16c4271c50b4dfa62f7359af99333f5663c5963dd0a1624ea",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "40e485ddbb8ece8ca79bf71dbda1202e004ac947aecf438f71b498f11f587c67",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "8337d763ed0d5b992e1ab30e8abad23eec91dba99599bedc6554eb335a014b53",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "8337d763ed0d5b992e1ab30e8abad23eec91dba99599bedc6554eb335a014b53",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "344eb797906275710534bfb0dc3fd4c626ce28417d679eaa70dbcb91074ce938",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "373a97b5a073ac1840b997c1eec3e0534929da1d9fd1bd535420ca79057c367f",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "373a97b5a073ac1840b997c1eec3e0534929da1d9fd1bd535420ca79057c367f",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "ad50367aaceeee7a249351bc3beaa95b3968373a481642f523165cf22396380c",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 0,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "9ed2962fb842e31391e85998a7a1afe5d59b13f38badd005cda3589e76739eea",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "b9e7e3bcc205dc6c9140b4117e5a4413e5ca3d9649fdcd93222c3077dba0b6d3",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "b9e7e3bcc205dc6c9140b4117e5a4413e5ca3d9649fdcd93222c3077dba0b6d3",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "2af1ef9d4a2cfdc131f0a748a4f7f7fc8182f1fe10fab4193f8de0db4dcb6bb7",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "free",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "8ff2121003ae5a4ecaed135af24ef6fa39f969f824467bfca312adf4c4a8adeb",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "5b8dad1e922aa6a708e2fe933df87e18dc8cd7ccacae08c37757bec03b413699",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "89dfcf0a5808ef06e7e732fff79b008a8058af0be2ed1e2a501f7fcf070a9308",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "89dfcf0a5808ef06e7e732fff79b008a8058af0be2ed1e2a501f7fcf070a9308",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "f1a1066ff6b9e2c4af9c3ed413ecb812baffd91125fe15bf39a93f118b72b9f1",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "b24db65cf72cda05e3cd0435a7447e8f358d2bed53b153021397ea2e0843480f",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "b24db65cf72cda05e3cd0435a7447e8f358d2bed53b153021397ea2e0843480f",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "183c53a5cd02b42c3c9f83e4f0b56b30705332bf2da6d3e73442b1ab3cf2d1bd",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "e6fdd24626b55fc2593843a4806ba62cd1e503da26d4bcd57c7de19521dd0198",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "e6fdd24626b55fc2593843a4806ba62cd1e503da26d4bcd57c7de19521dd0198",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 1,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "e6b386e54c27cb47eb0b6e0171b7eea5877bc20a15fb3028ec79799b80c481f9",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "f53c5e65cf5fcb64c6716a83d077b0451b6791b1d66d68b792a908b434079800",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "f53c5e65cf5fcb64c6716a83d077b0451b6791b1d66d68b792a908b434079800",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 0,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "ce0c3fed442d0d0ae2bb899a4055586dea6ad3782068f4eb75879b65198395ba",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 1,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "6a5c89dd0d34a620e22167201c2a99dbcdfee9b2fce52c3eec267f9bbe6018e2",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "dbaca9da73dec9a0bc026f6d7c63fd0caf9f59d2d19d0b1d4c88395c8db983e9",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "dbaca9da73dec9a0bc026f6d7c63fd0caf9f59d2d19d0b1d4c88395c8db983e9",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 2,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "2cb246b7812da77ce8728da11b4f1e215fc4e789b973f0706af9d0cf790a584b",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "a8a0f3e13e1e4fe4d68cfffb0b46ed15c31f0db33031fb896b0ed5eac1e0d485",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "a8a0f3e13e1e4fe4d68cfffb0b46ed15c31f0db33031fb896b0ed5eac1e0d485",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 3,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "70211fe28c57176fe1ccfc63a6f13a5788dad84384f61baf8967025efe6bfd49",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 4,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "revoke_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [],
+        "grant_pin": "a7da7e12b191fa4ca93b53a3c503329c321756a7e6893b66c1a261c0b5fbc2d0",
+        "key_revoked_at": 2,
+        "phase": "AWAIT_RESULT",
+        "policy_revision": 2,
+        "posterior": 0.5
+      },
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    {
+      "actual_revocation_writer_attempt": true,
+      "index": 5,
+      "repeat": 2,
+      "revoke_revision": 2,
+      "schedule": "accept_first",
+      "seed": 73191,
+      "state": {
+        "accepted": [
+          {
+            "digest": "39801664909e17f98af5f0096ba84ae0ee5e0019a29f03eb988b04f65533e3aa",
+            "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+            "fingerprint": "b5ee124582f33b2cfef5fae0a49bf4176a45e34b0bc1002f32962eb142ffc80c",
+            "policy_revision": 1
+          }
+        ],
+        "grant_pin": "b5ee124582f33b2cfef5fae0a49bf4176a45e34b0bc1002f32962eb142ffc80c",
+        "key_revoked_at": 2,
+        "phase": "ACCEPTED",
+        "policy_revision": 2,
+        "posterior": 0.75
+      },
+      "verdict": "ACCEPTED"
+    }
+  ],
+  "restart": {
+    "accepted_phase_preserved": "ACCEPTED",
+    "committed": {
+      "accepted": [
+        {
+          "digest": "cedecdff8ad6a963f5397f88cce9a2db6eb0a648e99db1215a48679a047e220e",
+          "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+          "fingerprint": "1baba54f046ecd1bd78a779bbf99851d990a91dc3cf037c4d7a48fcc80d52eb1",
+          "policy_revision": 1
+        }
+      ],
+      "grant_pin": "1baba54f046ecd1bd78a779bbf99851d990a91dc3cf037c4d7a48fcc80d52eb1",
+      "key_revoked_at": 2,
+      "phase": "RETIRED",
+      "policy_revision": 2,
+      "posterior": 0.75
+    },
+    "old_evidence_replay": "INVALID_AUTH_OR_BINDING",
+    "pending_replay": "INVALID_AUTH_OR_BINDING",
+    "preserved_evidence": true,
+    "retired_pending": "RETIRED"
+  },
+  "rotation": {
+    "committed": {
+      "accepted": [
+        {
+          "digest": "c07fe255b9ad73041d07c1db2883858d6c7f7528b802f0f10b3b579d206b20f5",
+          "eid": "4b97c6ccbaf2befa378c3b7d8694e038d86f7010fbd8746ce4139a155a66e330",
+          "fingerprint": "71a683f30fa975ec7db2c53e100a881b39c60dbd2c703b9dcd53481d5baa42ed",
+          "policy_revision": 2
+        },
+        {
+          "digest": "cdbcd36d51a5caff1921020b7824843601d9afeafb81302ec1eacc5acb47985f",
+          "eid": "d212933d762bc4b0ef18f0721e1fb007d2f2efc8c1d4321c4acb08f0ec517728",
+          "fingerprint": "98dbb88650b0b0a962e9d84ddad229a2d46e46e03d7379f0c59bed605e516628",
+          "policy_revision": 2
+        }
+      ],
+      "grant_pin": "98dbb88650b0b0a962e9d84ddad229a2d46e46e03d7379f0c59bed605e516628",
+      "key_revoked_at": null,
+      "phase": "ACCEPTED",
+      "policy_revision": 2,
+      "posterior": 0.8999999999999999
+    },
+    "new": "ACCEPTED",
+    "new_boot": 2,
+    "new_key": "k2",
+    "old_boot": 1,
+    "old_key": "k1",
+    "old_pin_unchanged": true,
+    "pins": [
+      "71a683f30fa975ec7db2c53e100a881b39c60dbd2c703b9dcd53481d5baa42ed",
+      "98dbb88650b0b0a962e9d84ddad229a2d46e46e03d7379f0c59bed605e516628"
+    ],
+    "retained_old": "ACCEPTED",
+    "substituted": "INVALID_PROVENANCE"
+  },
+  "rounds": 3,
+  "schedules_per_round": 6,
+  "schema": 1,
+  "seeds": [
+    4189,
+    20387,
+    73191
+  ]
+}
