@@ -1,0 +1,1557 @@
+{
+  "authentication": {
+    "outsider": {
+      "posterior": 0.5,
+      "starts": 0,
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    "requester_revoked_after_seal": {
+      "posterior": 0.75,
+      "starts": 1,
+      "verdict": "ACCEPTED"
+    },
+    "revoked_before": {
+      "posterior": 0.5,
+      "starts": 1,
+      "verdict": "INVALID_AUTH_OR_BINDING"
+    },
+    "revoked_inflight": {
+      "posterior": 0.75,
+      "starts": 1,
+      "verdict": "ACCEPTED"
+    },
+    "rotation": {
+      "posterior": 0.75,
+      "starts": 1,
+      "verdict": "ACCEPTED"
+    },
+    "shared_verifier": {
+      "posterior": 0.75,
+      "starts": 0,
+      "verdict": "ACCEPTED"
+    }
+  },
+  "clocks_resources": {
+    "acceptance": [
+      "ACCEPTED",
+      "ACCEPTED"
+    ],
+    "after_clock_restart": "QUARANTINED",
+    "discontinuity": "STALE_OWNER",
+    "independent_generations": [
+      2,
+      1
+    ],
+    "posterior": 0.8999999999999999,
+    "stalled": [
+      "BUSY",
+      "BUSY",
+      "BUSY",
+      "BUSY",
+      "BUSY"
+    ],
+    "wrong_owner": "FORBIDDEN"
+  },
+  "concurrent_old_cancel": {
+    "old_phase": "EXPIRED",
+    "only_new_invoked": true,
+    "replies": [
+      "EXPIRED",
+      "EXPIRED",
+      "result"
+    ]
+  },
+  "concurrent_races": [
+    {
+      "accept": "INACTIVE",
+      "cancel": true,
+      "order": "retire_first",
+      "phase": "RETIRED",
+      "posterior": 0.5
+    },
+    {
+      "accept": "ACCEPTED",
+      "cancel": false,
+      "order": "accept_first",
+      "phase": "ACCEPTED",
+      "posterior": 0.75
+    },
+    {
+      "accept": "INACTIVE",
+      "cancel": true,
+      "order": "race",
+      "phase": "RETIRED",
+      "posterior": 0.5
+    }
+  ],
+  "corruption": [
+    {
+      "case": "missing",
+      "refused": "OperationalError"
+    },
+    {
+      "case": "truncated",
+      "refused": "DatabaseError"
+    },
+    {
+      "case": "bad_json",
+      "refused": "JSONDecodeError"
+    },
+    {
+      "boot": 2,
+      "case": "valid_json_bad_fence",
+      "new": 1,
+      "prior": 1
+    }
+  ],
+  "duplicate_and_compete": {
+    "competing_outcomes": [
+      "BUSY",
+      "grant"
+    ],
+    "execute_replies": [
+      "result",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result"
+    ],
+    "invocations": 1
+  },
+  "message_schedules": [
+    {
+      "index": 0,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "CANCELLED",
+        "CANCELLED",
+        "CANCELLED",
+        "result",
+        "result"
+      ],
+      "schedule": [
+        "old_cancel",
+        "old_execute",
+        "old_reserve",
+        "new_execute",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 1,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "result",
+        "EXPIRED",
+        "EXPIRED",
+        "result",
+        "EXPIRED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_cancel",
+        "old_reserve",
+        "new_execute",
+        "old_execute"
+      ]
+    },
+    {
+      "index": 2,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "result",
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "ABORTED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_reserve",
+        "old_cancel",
+        "new_execute",
+        "old_execute"
+      ]
+    },
+    {
+      "index": 3,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "result",
+        "result",
+        "CANCELLED",
+        "CANCELLED",
+        "CANCELLED"
+      ],
+      "schedule": [
+        "new_execute",
+        "new_execute",
+        "old_execute",
+        "old_cancel",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 4,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "EXPIRED",
+        "result",
+        "EXPIRED",
+        "result",
+        "EXPIRED"
+      ],
+      "schedule": [
+        "old_execute",
+        "new_execute",
+        "old_reserve",
+        "new_execute",
+        "old_cancel"
+      ]
+    },
+    {
+      "index": 5,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "ABORTED",
+        "result"
+      ],
+      "schedule": [
+        "old_reserve",
+        "old_execute",
+        "new_execute",
+        "old_cancel",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 6,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "CANCELLED",
+        "CANCELLED",
+        "result",
+        "result",
+        "CANCELLED"
+      ],
+      "schedule": [
+        "old_execute",
+        "old_cancel",
+        "new_execute",
+        "new_execute",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 7,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "result",
+        "EXPIRED",
+        "result",
+        "EXPIRED",
+        "EXPIRED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_reserve",
+        "new_execute",
+        "old_cancel",
+        "old_execute"
+      ]
+    },
+    {
+      "index": 8,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "result",
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "ABORTED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_cancel",
+        "old_execute",
+        "new_execute",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 9,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "CANCELLED",
+        "result",
+        "CANCELLED",
+        "CANCELLED",
+        "result"
+      ],
+      "schedule": [
+        "old_cancel",
+        "new_execute",
+        "old_reserve",
+        "old_execute",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 10,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "EXPIRED",
+        "EXPIRED",
+        "result",
+        "EXPIRED",
+        "result"
+      ],
+      "schedule": [
+        "old_cancel",
+        "old_reserve",
+        "new_execute",
+        "old_execute",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 11,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "result",
+        "ABORTED"
+      ],
+      "schedule": [
+        "old_cancel",
+        "old_reserve",
+        "new_execute",
+        "new_execute",
+        "old_execute"
+      ]
+    },
+    {
+      "index": 12,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "CANCELLED",
+        "result",
+        "CANCELLED",
+        "CANCELLED",
+        "result"
+      ],
+      "schedule": [
+        "old_reserve",
+        "new_execute",
+        "old_execute",
+        "old_cancel",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 13,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "EXPIRED",
+        "result",
+        "EXPIRED",
+        "EXPIRED",
+        "result"
+      ],
+      "schedule": [
+        "old_execute",
+        "new_execute",
+        "old_cancel",
+        "old_reserve",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 14,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "result",
+        "ABORTED",
+        "ABORTED",
+        "ABORTED",
+        "result"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_execute",
+        "old_reserve",
+        "old_cancel",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 15,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "result",
+        "CANCELLED",
+        "result",
+        "CANCELLED",
+        "CANCELLED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_execute",
+        "new_execute",
+        "old_cancel",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 16,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "result",
+        "EXPIRED",
+        "EXPIRED",
+        "EXPIRED",
+        "result"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_execute",
+        "old_cancel",
+        "old_reserve",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 17,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "ABORTED",
+        "result"
+      ],
+      "schedule": [
+        "old_cancel",
+        "old_execute",
+        "new_execute",
+        "old_reserve",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 18,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "result",
+        "CANCELLED",
+        "CANCELLED",
+        "result",
+        "CANCELLED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_cancel",
+        "old_reserve",
+        "new_execute",
+        "old_execute"
+      ]
+    },
+    {
+      "index": 19,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "result",
+        "EXPIRED",
+        "EXPIRED",
+        "EXPIRED",
+        "result"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_reserve",
+        "old_execute",
+        "old_cancel",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 20,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "ABORTED",
+        "result",
+        "ABORTED",
+        "result",
+        "ABORTED"
+      ],
+      "schedule": [
+        "old_cancel",
+        "new_execute",
+        "old_execute",
+        "new_execute",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 21,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "CANCELLED",
+      "prerequisite": 0,
+      "replies": [
+        "CANCELLED",
+        "CANCELLED",
+        "result",
+        "CANCELLED",
+        "result"
+      ],
+      "schedule": [
+        "old_cancel",
+        "old_execute",
+        "new_execute",
+        "old_reserve",
+        "new_execute"
+      ]
+    },
+    {
+      "index": 22,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "EXPIRED",
+      "prerequisite": 1,
+      "replies": [
+        "result",
+        "EXPIRED",
+        "result",
+        "EXPIRED",
+        "EXPIRED"
+      ],
+      "schedule": [
+        "new_execute",
+        "old_execute",
+        "new_execute",
+        "old_cancel",
+        "old_reserve"
+      ]
+    },
+    {
+      "index": 23,
+      "new_generation": 2,
+      "new_invocations": 1,
+      "new_phase": "SEALED",
+      "old_invocations": 0,
+      "old_phase": "ABORTED",
+      "prerequisite": 2,
+      "replies": [
+        "ABORTED",
+        "ABORTED",
+        "result",
+        "result",
+        "ABORTED"
+      ],
+      "schedule": [
+        "old_execute",
+        "old_reserve",
+        "new_execute",
+        "new_execute",
+        "old_cancel"
+      ]
+    }
+  ],
+  "python": "3.12.14",
+  "rollback": {
+    "boot_after": 2,
+    "boot_before": 2,
+    "generation": 1,
+    "invocations": 2,
+    "reply": "result",
+    "same_grant": true,
+    "same_ticket": true
+  },
+  "schema": 1,
+  "seed": 42182,
+  "sqlite": "3.53.1",
+  "subprocess": [
+    {
+      "cut": "owner_boot",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 201127,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 478418,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1602199,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 2,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "ABORTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1562871,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "ticket",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 229660,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 313283,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1236939,
+      "investigator_sequence_before": 2,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1481190,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": "AWAIT_GRANT",
+      "second_owner_pre": "TICKET",
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "grant",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 202850,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 347574,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "RETIRED",
+      "investigator_recovery_ns": 1256899,
+      "investigator_sequence_before": 2,
+      "owner_boot_before": 1,
+      "owner_phase": "CANCELLED",
+      "owner_pre_phase": "CANCELLED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1242387,
+      "replay": "CANCELLED",
+      "same_result": false,
+      "second_investigator_pre": "AWAIT_GRANT",
+      "second_owner_pre": "GRANTED",
+      "second_ticket_persisted": true,
+      "worker_exit": -9
+    },
+    {
+      "cut": "before_intent",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 186636,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 305252,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1424006,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1387722,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "after_intent",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 209329,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 379571,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 998356,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "INTENT",
+      "owner_quarantine": true,
+      "owner_recovery_ns": 1231310,
+      "reconcile_trace": [
+        "QUARANTINED",
+        true,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "during_invocation",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": false,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 190312,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 304570,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1499618,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "INTENT",
+      "owner_quarantine": true,
+      "owner_recovery_ns": 1473083,
+      "reconcile_trace": [
+        "QUARANTINED",
+        false,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "after_invocation",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 198674,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 422385,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1196510,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "INTENT",
+      "owner_quarantine": true,
+      "owner_recovery_ns": 1326001,
+      "reconcile_trace": [
+        "QUARANTINED",
+        true,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "before_seal_commit",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 183962,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 309768,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1071304,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "INTENT",
+      "owner_quarantine": true,
+      "owner_recovery_ns": 1411027,
+      "reconcile_trace": [
+        "QUARANTINED",
+        true,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "seal_hot_journal",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 276259,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 340614,
+          "preopen_journal_bytes": 4616
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1483373,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "INTENT",
+      "owner_quarantine": true,
+      "owner_recovery_ns": 1465177,
+      "reconcile_trace": [
+        "QUARANTINED",
+        true,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "after_seal",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 245233,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 367944,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1415884,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "SEALED",
+      "owner_pre_phase": "SEALED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1396966,
+      "replay": "result",
+      "same_result": true,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "owner_cancel",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 248117,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 312452,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1080157,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "CANCELLED",
+      "owner_pre_phase": "CANCELLED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1544073,
+      "replay": "CANCELLED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "owner_expire",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 223391,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 307445,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1233013,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "EXPIRED",
+      "owner_pre_phase": "EXPIRED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1306021,
+      "replay": "EXPIRED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "reconcile",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 192885,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 302718,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1324128,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 2,
+      "owner_phase": "UNCERTAIN",
+      "owner_pre_phase": "UNCERTAIN",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1234285,
+      "replay": "UNCERTAIN",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "investigator_boot",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 195379,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 326723,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 2,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "RETIRED",
+      "investigator_recovery_ns": 1261465,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1177592,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "begin",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 199325,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 316568,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1198312,
+      "investigator_sequence_before": 2,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1254515,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "reserve",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 285362,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 339422,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1268596,
+      "investigator_sequence_before": 2,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1327312,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": "AWAIT_GRANT",
+      "second_owner_pre": "TICKET",
+      "second_ticket_persisted": true,
+      "worker_exit": -9
+    },
+    {
+      "cut": "ready_execute",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 214246,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 384068,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "RETIRED",
+      "investigator_recovery_ns": 1231641,
+      "investigator_sequence_before": 2,
+      "owner_boot_before": 1,
+      "owner_phase": "CANCELLED",
+      "owner_pre_phase": "CANCELLED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1211011,
+      "replay": "CANCELLED",
+      "same_result": false,
+      "second_investigator_pre": "AWAIT_RESULT",
+      "second_owner_pre": "GRANTED",
+      "second_ticket_persisted": true,
+      "worker_exit": -9
+    },
+    {
+      "cut": "retire",
+      "device_after_replay": [],
+      "device_before_replay": [],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 192244,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 316928,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "RETIRED",
+      "investigator_recovery_ns": 1378679,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "ABORTED",
+      "owner_pre_phase": "GRANTED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1494731,
+      "replay": "ABORTED",
+      "same_result": false,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "before_apply_commit",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 190532,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 323748,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1225998,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "SEALED",
+      "owner_pre_phase": "SEALED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1374282,
+      "replay": "result",
+      "same_result": true,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "apply_hot_journal",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 212194,
+          "preopen_journal_bytes": 4616
+        },
+        "owner": {
+          "ns": 324830,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "RETIRED",
+      "investigator_posterior": 0.5,
+      "investigator_pre_phase": "AWAIT_RESULT",
+      "investigator_recovery_ns": 1367161,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "SEALED",
+      "owner_pre_phase": "SEALED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1274434,
+      "replay": "result",
+      "same_result": true,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    },
+    {
+      "cut": "after_apply_commit",
+      "device_after_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_before_replay": [
+        [
+          "start",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ],
+        [
+          "complete",
+          "80bbd1c24e7f7d72a9aefa318d03299d9e848e93d96cd4c458b0ad02ee4af9c3"
+        ]
+      ],
+      "device_idle": true,
+      "first_database_reads": {
+        "investigator": {
+          "ns": 229829,
+          "preopen_journal_bytes": 0
+        },
+        "owner": {
+          "ns": 640917,
+          "preopen_journal_bytes": 0
+        }
+      },
+      "investigator_boot_before": 1,
+      "investigator_phase": "ACCEPTED",
+      "investigator_posterior": 0.75,
+      "investigator_pre_phase": "ACCEPTED",
+      "investigator_recovery_ns": 1252172,
+      "investigator_sequence_before": 1,
+      "owner_boot_before": 1,
+      "owner_phase": "SEALED",
+      "owner_pre_phase": "SEALED",
+      "owner_quarantine": false,
+      "owner_recovery_ns": 1397246,
+      "replay": "result",
+      "same_result": true,
+      "second_investigator_pre": null,
+      "second_owner_pre": null,
+      "second_ticket_persisted": false,
+      "worker_exit": -9
+    }
+  ]
+}
