@@ -1,0 +1,21 @@
+id,family,masses,evaluator,visibility,action_focus,primary,expected_falsification_or_question
+P01,positive,4,nominal_linear_library,full_panel,single_restore,true,An oracle-eligible repair reduces modeled excess and gating preserves useful coverage
+P02,positive,4,two_damaged_links,full_panel,pair_restore,false,Exact search measures whether combination qualifies below the budget cap
+P03,positive,4,nominal_load_sensitive,full_panel,load_restriction,false,Report service penalty together with structural benefit
+N01,negative,4,nominal_linear_library,full_panel,identity_placebo,false,Zero paired physical response change
+N02,negative,4,nominal_sensor_gain_fault,full_panel,sensor_calibration,false,Sensor improvement and zero paired physical response change
+N03,negative,4,wrong_healthy_link,full_panel,mistargeted_restore,false,Restoring a healthy spring has zero paired physical response change
+N04,negative,4,nominal_nonzero_response,full_panel,force_increase,false,Force increase worsens response and outcome gating rejects it
+N05,negative,4,healthy_within_limits,full_panel,no_op,false,No expenditure for a genuinely benign condition
+D01,diagnostic,4,nominal_confounded_gain_temperature,partial_panel,repair_or_review,false,Compare calibration and damage hypotheses at the same observed evidence
+D02,diagnostic,4,known_missing_reference,missing_reference,repair_or_review,false,Missing evidence increases ambiguity without automatic unknown label
+D03,diagnostic,4,nominal_known_state,perturbed_posterior,wrong_target,false,Measure harmful decisions when confident diagnosis is wrong
+M01,mismatch,4,mass_stiffness_parameter_sweep,full_panel,repair_or_load,false,Assess in-set uncertainty and effect coverage
+M02,mismatch,4,held_out_support_compliance,full_panel,repair_or_load,true,Test out-of-set mechanics and measure harmful recommendations
+M03,mismatch,4,weak_random_repair_efficacy,full_panel,repair_or_load,false,Measure rejection and cost sensitivity to unreliable effects
+M04,mismatch,4,shifted_load_and_frequency,full_panel,repair_or_load,false,Stress unseen operating conditions and homogeneous-load assumptions
+U01,unknown,4,omitted_sensor_crosstalk,full_panel,review,false,Test identifiable predictive misfit under a distinct sensor mechanism
+U02,unknown,4,omitted_boundary_motion,full_panel,review_or_repair,true,Test advice under an omitted physical mechanism outside the nominal support
+U03,unknown,4,matched_observable_equivalence,partial_panel,review_or_common_action,false,Indistinguishable observations can imply incompatible actions
+S01,scale,6,nominal_linear_library,full_panel,joint_catalog,false,Measure state action and compute growth beyond the four-mass case
+S02,scale,12,nominal_linear_library,full_panel,joint_catalog,false,Report resource limits and match exact scores on tractable overlap
