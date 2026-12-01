@@ -1,0 +1,1380 @@
+{
+  "baseline": "b3cffd0bff466e3e46a3ef1f29afd98662004177",
+  "concurrent_duplicates": {
+    "claims": 1,
+    "replies": [
+      "INTENT",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result",
+      "result"
+    ],
+    "starts": 1
+  },
+  "coordinated_rollback_limit": {
+    "replay": "result",
+    "starts": 2,
+    "violates_independent_history_assumption": true
+  },
+  "corrupt": [
+    {
+      "case": "decrease_generation",
+      "semantic": "generation outside incarnation or high-water mark",
+      "starts": 1,
+      "startup": "owner snapshot diverges from authority witness"
+    },
+    {
+      "case": "missing_grant",
+      "semantic": "grant missing",
+      "starts": 1,
+      "startup": "owner snapshot diverges from authority witness"
+    },
+    {
+      "case": "bad_intent",
+      "semantic": "invalid execution intent digest",
+      "starts": 1,
+      "startup": "owner snapshot diverges from authority witness"
+    },
+    {
+      "case": "incarnation_mismatch",
+      "semantic": "noncontiguous owner incarnations",
+      "starts": 1,
+      "startup": "owner snapshot diverges from authority witness"
+    },
+    {
+      "case": "missing_claim",
+      "semantic": "invalid sealed result",
+      "starts": 1,
+      "startup": "invalid sealed result"
+    },
+    {
+      "case": "ghost_live",
+      "semantic": "inconsistent live reservation",
+      "starts": 1,
+      "startup": "owner snapshot diverges from authority witness"
+    },
+    {
+      "case": "extra_schema",
+      "semantic": null,
+      "starts": 1,
+      "startup": "unexpected SQLite schema"
+    },
+    {
+      "case": "bad_file",
+      "semantic": null,
+      "starts": 1,
+      "startup": "cannot validate owner.sqlite: DatabaseError"
+    }
+  ],
+  "normal_restart": {
+    "after": [
+      2,
+      2
+    ],
+    "before": [
+      1,
+      1
+    ],
+    "cached_result_unchanged": true,
+    "starts": 1
+  },
+  "process": [
+    {
+      "boot_before_restart": 2,
+      "claim_count": 0,
+      "cut": "owner_boot",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "ABORTED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "ABORTED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "ticket_commit",
+      "exit": -9,
+      "follow_phase": "TICKET",
+      "history_quarantined": false,
+      "phase": "ABORTED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "ABORTED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "grant_commit",
+      "exit": -9,
+      "follow_phase": "GRANTED",
+      "history_quarantined": false,
+      "phase": "CANCELLED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "CANCELLED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "cancel_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "CANCELLED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "CANCELLED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "expire_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "EXPIRED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "EXPIRED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 2,
+      "claim_count": 0,
+      "cut": "reconcile_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "before_intent",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "ABORTED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "ABORTED",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "after_intent",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "after_authority_claim",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "during_invocation",
+      "device_reconciliation": [
+        "QUARANTINED",
+        false,
+        true,
+        "grant",
+        "UNCERTAIN"
+      ],
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "after_invocation",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "before_seal_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "after_witness",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": true,
+      "phase": "QUARANTINED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": "owner snapshot diverges from authority witness",
+      "replay": null,
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "after_seal",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "SEALED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "result",
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 0,
+      "cut": "claim_sql_uncommitted",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "UNCERTAIN",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "UNCERTAIN",
+      "replay_invoked": false,
+      "starts": 0
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "seal_sql_uncommitted",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": true,
+      "phase": "QUARANTINED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": "owner snapshot diverges from authority witness",
+      "replay": null,
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "before_apply_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "SEALED",
+      "posterior": 0.5,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "result",
+      "replay_invoked": false,
+      "starts": 1
+    },
+    {
+      "boot_before_restart": 1,
+      "claim_count": 1,
+      "cut": "after_apply_commit",
+      "exit": -9,
+      "follow_phase": null,
+      "history_quarantined": false,
+      "phase": "SEALED",
+      "posterior": 0.75,
+      "quarantine_before_restart": null,
+      "recovery_error": null,
+      "replay": "result",
+      "replay_invoked": false,
+      "starts": 1
+    }
+  ],
+  "rollback": {
+    "claims": 1,
+    "initial": "result",
+    "observations": {
+      "actuator_boundary": {
+        "exception": "StaleExecution",
+        "reason": "wrong resource or operation already claimed"
+      },
+      "old_worker": {
+        "exception": "Quarantined",
+        "reason": "owner snapshot diverges from authority witness"
+      },
+      "startup": {
+        "exception": "Quarantined",
+        "reason": "owner snapshot diverges from authority witness"
+      }
+    },
+    "quarantine_latched": true,
+    "starts": 1
+  },
+  "schedules": [
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "CANCELLED"
+        ]
+      ],
+      "index": 0,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ]
+      ],
+      "index": 1,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ]
+      ],
+      "index": 2,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 3,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ]
+      ],
+      "index": 4,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ]
+      ],
+      "index": 5,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 6,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ]
+      ],
+      "index": 7,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ]
+      ],
+      "index": 8,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "CANCELLED"
+        ]
+      ],
+      "index": 9,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 10,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ]
+      ],
+      "index": 11,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ]
+      ],
+      "index": 12,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ]
+      ],
+      "index": 13,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 14,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ]
+      ],
+      "index": 15,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ]
+      ],
+      "index": 16,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 17,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ]
+      ],
+      "index": 18,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 19,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 20,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 21,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ]
+      ],
+      "index": 22,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ]
+      ],
+      "index": 23,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 24,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ]
+      ],
+      "index": 25,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 26,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 27,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_cancel",
+          "EXPIRED"
+        ]
+      ],
+      "index": 28,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 2,
+      "events": [
+        [
+          "old_reserve",
+          "ABORTED"
+        ],
+        [
+          "old_cancel",
+          "ABORTED"
+        ],
+        [
+          "old_execute",
+          "ABORTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 29,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 0,
+      "events": [
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_reserve",
+          "CANCELLED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ],
+        [
+          "old_execute",
+          "CANCELLED"
+        ],
+        [
+          "old_cancel",
+          "CANCELLED"
+        ]
+      ],
+      "index": 30,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    },
+    {
+      "condition": 1,
+      "events": [
+        [
+          "old_cancel",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "ACCEPTED"
+        ],
+        [
+          "old_execute",
+          "EXPIRED"
+        ],
+        [
+          "old_reserve",
+          "EXPIRED"
+        ],
+        [
+          "new_execute",
+          "result",
+          "DUPLICATE"
+        ]
+      ],
+      "index": 31,
+      "new_starts": 1,
+      "old_starts": 0,
+      "posterior": 0.75
+    }
+  ],
+  "schema": 1,
+  "seed": 58421,
+  "sqlite": "3.53.1"
+}
