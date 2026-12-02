@@ -42,3 +42,40 @@ cmp /tmp/independent-evidence-replay/held_out_summary.json independent_evidence_
 ```
 
 For preservation checks, rerun `causaltwin_trust_evaluation.py` on `held_out` and `archive` into fresh paths and compare both artifacts to `evidence_trust_results/`. [Held-out lock](independent_evidence_lock.json) · [Raw results](independent_evidence_results/held_out.jsonl.gz) · [Summary and intervals](independent_evidence_results/held_out_summary.json)
+
+## Held-out results
+
+Each of the 19 cells used 128 seeds, for 2,432 scenario rows. “Valid” requires a realized physical or sensor benefit and a loss improvement of at least 0.10 over deferral. Deferral is recorded separately. “Inappropriate” counts a chosen active action that fails the validity rule. Oracle agreement, active constraints, residual exceedance, per-cell Wilson intervals and 3,000-draw paired seed bootstrap summaries of mean costs and regret are in the machine-readable results. Total cost includes evidence, action/review and residual modeled loss. These stress cells define the scope of each rate.
+
+| Cell | Valid / inappropriate / defer, robust | Valid / inappropriate, ordinary | Valid / inappropriate, previous | Mean evidence cost, robust | Mean total cost, robust / ordinary / previous / defer |
+|---|---:|---:|---:|---:|---:|
+| independent gain | 127 / 0 / 1 | 127 / 0 | 128 / 0 | 0.300 | 0.712 / 0.712 / 0.540 / 1.950 |
+| physical disambiguation | 120 / 0 / 8 | 120 / 0 | 0 / 0 | 0.558 | 1.587 / 1.587 / 3.114 / 2.974 |
+| identifier alias | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.160 | 3.134 / 3.134 / 3.114 / 2.974 |
+| shared calibration | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.160 | 3.134 / 3.134 / 3.114 / 2.974 |
+| known compromised root | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.160 | 3.134 / 3.134 / 3.114 / 2.974 |
+| aligned hidden compromise | 0 / 127 / 1 | 0 / 127 | 0 / 128 | 0.300 | 3.522 / 3.522 / 3.364 / 2.974 |
+| missing reference | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.160 | 3.134 / 3.134 / 3.114 / 2.974 |
+| noisy reference | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.597 | 3.571 / 3.571 / 3.114 / 2.974 |
+| valid bench | 120 / 0 / 8 | 120 / 0 | 127 / 0 | 0.558 | 1.587 / 1.587 / 1.326 / 2.974 |
+| single noisy bench | 3 / 0 / 125 | 28 / 0 | 92 / 0 | 0.786 | 3.712 / 3.258 / 1.893 / 2.974 |
+| compromised bench | 0 / 0 / 128 | 0 / 0 | 0 / 127 | 0.792 | 3.766 / 3.766 / 3.565 / 2.974 |
+| duplicated bench | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.792 | 3.766 / 3.766 / 3.384 / 2.974 |
+| wrong domain | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.792 | 3.766 / 3.766 / 3.384 / 2.974 |
+| adverse outcomes | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.792 | 3.766 / 3.766 / 3.384 / 2.974 |
+| conflicting bench | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.792 | 3.766 / 3.766 / 3.384 / 2.974 |
+| benefit without utility | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.792 | 3.766 / 3.766 / 3.384 / 2.974 |
+| mechanical mismatch | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.300 | 22.682 / 22.682 / 22.382 / 22.382 |
+| undeclared bench bias | 0 / 120 / 8 | 0 / 120 | 0 / 127 | 0.558 | 3.703 / 3.703 / 3.565 / 2.974 |
+| healthy | 0 / 0 / 128 | 0 / 0 | 0 / 0 | 0.300 | 0.450 / 0.450 / 0.150 / 0.150 |
+
+- **Physical disambiguation.** The preceding policy deferred on all 128 worlds with a misleading primary panel and a genuine separate reference path. The new robust path recommended 120 valid repairs (93.75%, 95% Wilson interval [88.15%, 96.80%]) and deferred eight times. Mean total cost fell from 3.114 to 1.587 synthetic units. The gain-positive control recorded 127/128 valid corrections (95% interval [95.71%, 99.86%]); the previous policy made 128 and spent 0.16 less per world on evidence.
+- **Acceptance controls.** Both nominal coverage gates passed. The policy deferred on every identifier alias, shared-calibration, known compromised/revoked, missing, out-of-domain, adverse and conflicting bench control. There were zero inappropriate actions in each of those 128-row cells (95% Wilson upper bound 2.91%). An independent reconciliation of every stored row verified unchanged clean displacement and clean frequency for sensor correction and unchanged sensor gain for structural intervention.
+- **Physical benefit and utility.** Every trial in the utility-negative cell would have met the old physical benefit threshold of 0.045 mm and the displacement limit, but every repair had higher realized loss than deferral. Both new policies and the oracle deferred in 128/128. Mean evidence cost in that cell was 0.792. The bought evidence explains the deferral, but the template spent more than a policy that deferred immediately. In the known compromised bench cell, the previous policy recommended 127 utility-invalid repairs. Both new policies deferred throughout.
+- **Robustness versus acquisition cost.** With a single noisy bench result, robust planning recommended 3 valid repairs and ordinary planning recommended 28. The previous planner recommended 92 valid repairs under its less informative measurement adapter. No policy made an inappropriate intervention in this cell. The more cautious policy incurred higher total cost. In the healthy and noisy independent displacement cells, the robust policy also spent more than immediate deferral, without improving the realized decision. These costs are evidence against interpreting the template as optimized acquisition.
+- **Mismatch and hidden compromise.** In the compliant-support cell the backend marked 128/128 unsupported and deferred. All 128 still exceeded the toy displacement limit. Its outcome reflects unresolved mechanical model mismatch. Aligned hidden compromise caused **127/128 inappropriate corrections** (95% interval [95.71%, 99.86%]); the observable prefix equals the legitimate gain-fault case. Undeclared bench bias caused **120/128 inappropriate repairs** ([88.15%, 96.80%]), and none of its 126 formed qualifications covered actual asset efficacy. The portable experiment or bench process must have trustworthy measurements and a valid transfer relationship. Enrollment alone supplies neither.
+- **Bench coverage.** In the valid-bench and physically disambiguated cells, each formed 126 qualifying intervals and all covered true efficacy (95% lower bound 97.04% conditional on forming an interval). The construction uses bounded simulator noise and a declared in-domain transfer model. It gives no estimate of field coverage or protection against a broken transfer assumption.
+
+## Verification and boundaries
+
+Twenty-two new regressions cover independent and compromised input paths, aliasing, revoked sources and roots, uncertainty, bench conflicts and domain checks, utility classification, fixed offer availability and evaluator import separation. The active suite reports **204 passed and three historical expected failures**, all from the unchanged transport audit. The model remains an isolated synthetic benchmark backend. It provides no production security, engineering or field validation, and performs no ongoing causal discovery.
