@@ -1,0 +1,49 @@
+{
+  "sha256": {
+    "bridge.py": "891c3aea6cadaec8dc76893d6d24c75dbe61d0396d91b016722ac7dbefdf97e9",
+    "causaltwin.py": "5c98ec0ff16daceb80c8ffd5c3753073c4a3ee8546b012d21e96169d4ba16165",
+    "causaltwin_evaluation.py": "a5dfaa1a930a9e1686d8b9c4312e9fd42bb3726d299db0c595d3825fd31a2238",
+    "causaltwin_reliability.py": "7ccfbea98ff2beb99029401284ee12ae6d58fae08737df3bac6d4af36f46ccf8",
+    "causaltwin_reliability_evaluation.py": "97c4f774d51a3d7fd3bd1d94afc43e3f9d9627413198cefea115d9b474a3da0e",
+    "causaltwin_trust.py": "5c1bfc2f2fc00e8081d938b59d2c52dc09e1f49d663c55f9a167302616e96cae",
+    "causaltwin_independent.py": "d0c6f29590877bbbf079beb92e00a95f47382725e65ef83b7c3701f484b829a5",
+    "causaltwin_independent_evaluation.py": "540e64afe3b28848fb014a7983ad2c4c334184c40cbf1e3d2047586376a86821",
+    "causaltwin_boundary.py": "ee4b2a781f167f64317e7e5293f2de27b63dabb871fcaa43c9b3468ad84d259e",
+    "causaltwin_boundary_evaluation.py": "109b16867dcab3047cb540ad8d959c94eee2dc9624ad2caa91c91d337f38bbde",
+    "causaltwin_transfer.py": "5d0e085350c8f148111819d10f3228359635406130fee51e1fe74e06d223d9ae",
+    "causaltwin_transfer_evaluation.py": "dbe3434e46bc9218273a3b40b6c7c25699d5c523aa4653c8e56ba763696b107b"
+  },
+  "cases": {
+    "gain_control": "independent_gain",
+    "benign_target": "independent_repair",
+    "benign_dual": "independent_repair",
+    "hidden_bench_bias": "hidden_bench_bias",
+    "independent_bench_conflict": "hidden_bench_bias",
+    "shared_bench_root": "hidden_bench_bias",
+    "cubic_target": "cubic_load_path",
+    "out_of_domain_bench": "outside_domain",
+    "moderate_beam": "beam_family",
+    "out_of_model_beam": "beam_shift",
+    "wrong_target_domain": "independent_repair",
+    "missing_target": "independent_repair",
+    "conflicting_target": "independent_repair",
+    "imprecise_target": "independent_repair",
+    "revoked_target": "independent_repair",
+    "matched_pilot_hidden": "combined_hidden",
+    "dose_dependence": "cubic_load_path"
+  },
+  "development": [
+    405000,
+    405015
+  ],
+  "held_out": [
+    406000,
+    406095
+  ],
+  "pilot": {
+    "asset": "bay-1",
+    "fraction": 0.25,
+    "transfer_allowance": 0.05
+  },
+  "budget": 1.25
+}
