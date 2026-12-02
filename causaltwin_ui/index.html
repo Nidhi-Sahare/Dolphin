@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An evidence-to-decision demonstration for a synthetic bridge bay.">
+  <title>SwarmMind CausalTwin</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap"><strong>SwarmMind</strong><span>CausalTwin</span></div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div><h1>Bridge intervention lab</h1>
+      <p>Follow the evidence from a sensor reading to a simulated decision.</p></div>
+      <div class="bridge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <form id="controls" class="panel controls">
+      <label>Scenario<select id="scenario"></select></label>
+      <label>Alternate repair efficacy (%)<input id="efficacy" type="number" min="0" max="100" value="85" step="1" required></label>
+      <label>Alternate stiffness multiplier<input id="stiffness" type="number" min=".65" max="1.4" value="1" step=".01" required></label>
+      <label>Displacement limit (mm)<input id="limit" type="number" min=".65" max="2" value="1" step=".01" required></label>
+      <button type="submit">Recalculate</button>
+    </form>
+    <p id="status" role="status">Loading local simulator…</p>
+    <div id="results" hidden>
+      <section class="panel decision">
+        <div><p class="eyebrow">Recommendation</p><h2 id="decision"></h2><p id="reason"></p><ul id="requested"></ul></div>
+        <div class="big-stat"><span>Expected loss</span><strong id="expected"></strong><span>synthetic cost units</span></div>
+      </section>
+      <div class="two">
+        <section class="panel"><h2>Measurements</h2><p class="muted">Uncheck a measurement to exclude it from inference.</p><div id="evidence"></div></section>
+        <section class="panel"><h2>Competing explanations</h2><p class="muted">Posterior probabilities within the declared models.</p><div id="explanations"></div></section>
+      </div>
+      <section class="panel">
+        <h2>Counterfactuals at the same load</h2>
+        <p class="muted" id="conditions"></p><div class="actions" id="alternatives"></div>
+      </section>
+      <section class="panel">
+        <div class="trace-header"><div><h2>Replay the decision</h2><p class="muted">Review each posterior update and the final model preferences.</p></div>
+          <button id="download" class="secondary" type="button">Download trace</button></div>
+        <div class="step-tools">
+          <button id="previous" class="secondary" type="button">Previous</button>
+          <span id="step-number" aria-live="polite"></span>
+          <button id="next" class="secondary" type="button">Next</button>
+        </div>
+        <div id="step" role="region" aria-label="Decision trace step"></div>
+        <details id="settings"><summary>Utility, assumptions and constraints</summary><div id="settings-content"></div></details>
+      </section>
+    </div>
+    <footer>Synthetic one-bay simulation. Results depend on the declared models. This is neither a validated engineering digital twin nor a basis for bridge safety decisions. It provides no engineering instructions and does not discover causal relationships over time.</footer>
+  </main>
+</body>
+</html>

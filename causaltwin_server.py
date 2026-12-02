@@ -1,0 +1,99 @@
+"""Serve the local SwarmMind demonstration with a standard-library HTTP server."""
+import argparse
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+
+from causaltwin import DEFAULT_MODELS, DEFAULT_SETTINGS, SIGNALS, plan
+from causaltwin_cases import FIXTURES
+
+ASSETS = Path(__file__).with_name("causaltwin_ui")
+PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
+         "/demo.js": ("demo.js", "text/javascript")}
+
+
+def calculate(request):
+    if not isinstance(request, dict) or set(request) - {"scenario", "efficacy", "stiffness", "limit", "hidden"}:
+        raise ValueError("unknown request fields")
+    name = request.get("scenario", "sensor")
+    if not isinstance(name, str) or name not in FIXTURES:
+        raise ValueError("unknown scenario")
+    label, original = FIXTURES[name]
+    hidden = request.get("hidden", [])
+    if not isinstance(hidden, list) or any(not isinstance(key, str) or key not in SIGNALS for key in hidden):
+        raise ValueError("invalid hidden channels")
+
+    def number(key, default, low, high):
+        value = request.get(key, default)
+        if type(value) not in (int, float) or not low <= value <= high:
+            raise ValueError(f"{key} outside demonstration limits")
+        return float(value)
+
+    nominal, alternate = DEFAULT_MODELS
+    alternate = replace(alternate, repair_efficacy=number("efficacy", alternate.repair_efficacy, 0., 1.),
+                        stiffness=number("stiffness", alternate.stiffness, .65, 1.40))
+    settings = replace(DEFAULT_SETTINGS, displacement_limit_mm=number(
+        "limit", DEFAULT_SETTINGS.displacement_limit_mm, DEFAULT_SETTINGS.displacement_target_mm, 2.))
+    evidence = tuple(replace(item, status="unreliable") if item.signal in hidden and item.status == "accepted"
+                     else item for item in original)
+    controls = dict(scenario=name, hidden=hidden, efficacy=alternate.repair_efficacy,
+                    stiffness=alternate.stiffness, limit=settings.displacement_limit_mm)
+    return dict(scenario=label, inputs=controls, replay=plan(evidence, (nominal, alternate), settings=settings))
+
+
+class Handler(BaseHTTPRequestHandler):
+    def send_bytes(self, content, kind, status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", kind + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+        self.end_headers()
+        self.wfile.write(content)
+
+    def send_json(self, value, status=200):
+        self.send_bytes(json.dumps(value, allow_nan=False).encode(), "application/json", status)
+
+    def do_GET(self):
+        if self.path in PAGES:
+            file, kind = PAGES[self.path]
+            self.send_bytes((ASSETS / file).read_bytes(), kind)
+        elif self.path == "/api/scenarios":
+            self.send_json({name: label for name, (label, _) in FIXTURES.items()})
+        else:
+            self.send_json({"error": "Unknown route"}, 404)
+
+    def do_POST(self):
+        if self.path != "/api/decision":
+            self.send_json({"error": "Unknown route"}, 404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096:
+                raise ValueError("invalid request size")
+            if self.headers.get_content_type() != "application/json":
+                raise ValueError("application/json required")
+            report = calculate(json.loads(self.rfile.read(length)))
+        except (ValueError, OverflowError) as exc:
+            self.send_json({"error": str(exc)}, 400)
+            return
+        self.send_json(report)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", default=8765, type=int)
+    args = parser.parse_args()
+    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as httpd:
+        print(f"SwarmMind CausalTwin available at http://127.0.0.1:{httpd.server_port}", flush=True)
+        try:
+            httpd.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

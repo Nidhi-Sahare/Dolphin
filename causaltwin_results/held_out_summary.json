@@ -1,0 +1,1609 @@
+{
+  "split": "held_out",
+  "seeds": [
+    355000,
+    355127
+  ],
+  "sha256": {
+    "bridge.py": "891c3aea6cadaec8dc76893d6d24c75dbe61d0396d91b016722ac7dbefdf97e9",
+    "causaltwin.py": "5c98ec0ff16daceb80c8ffd5c3753073c4a3ee8546b012d21e96169d4ba16165",
+    "causaltwin_evaluation.py": "a5dfaa1a930a9e1686d8b9c4312e9fd42bb3726d299db0c595d3825fd31a2238"
+  },
+  "cases": {
+    "healthy_sensor_fault": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 127,
+            "structural_intervention": 0,
+            "defer": 1
+          },
+          "loss": 0.412109375,
+          "cost": 0.398046875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.012109374999999992
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 127,
+            "structural_intervention": 0,
+            "defer": 1
+          },
+          "loss": 0.412109375,
+          "cost": 0.398046875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.012109374999999992
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 1.9499999999999988,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 1.5499999999999985
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 128,
+            "structural_intervention": 0,
+            "defer": 0
+          },
+          "loss": 0.4,
+          "cost": 0.4,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.5975675563570952e-12,
+            "counterfactual_error": 3.5975675563570952e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 3.1635943864571914e-12,
+            "counterfactual_error": 3.1635943864571914e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 3.638124523863695e-12,
+            "counterfactual_error": 3.1635943864571914e-12,
+            "delta_error": 4.745388110238835e-13,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 5.204170427930421e-18,
+            "counterfactual_error": 3.469446951953614e-18,
+            "delta_error": 1.5178830414797062e-18,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.5975675563570952e-12,
+            "counterfactual_error": 1.9832312875278646e-13,
+            "delta_error": 3.39924294880959e-12,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 3.1635943864571914e-12,
+            "counterfactual_error": 2.0420470869808582e-13,
+            "delta_error": 2.959378834841697e-12,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 3.638124523863695e-12,
+            "counterfactual_error": 2.3486074196554796e-13,
+            "delta_error": 3.403285660067953e-12,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 5.204170427930421e-18,
+            "counterfactual_error": 5.204170427930421e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.5975675563570952e-12,
+            "counterfactual_error": 3.5975675563570952e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 3.1635943864571914e-12,
+            "counterfactual_error": 3.1635943864571914e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 3.638124523863695e-12,
+            "counterfactual_error": 3.638124523863695e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 5.204170427930421e-18,
+            "counterfactual_error": 5.204170427930421e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "damage_only": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 0.9162031452274783,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.01620314522747821
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 0.9162031452274783,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.01620314522747821
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 128,
+            "defer": 0
+          },
+          "loss": 0.9,
+          "cost": 0.9,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 5.390427687546051e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 3.202390715964562e-23,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 7.853097857335244e-24,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 0.0006379863400099118,
+            "delta_error": 0.0006379863346195279,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 0.0008138630007352779,
+            "delta_error": 0.0008138629959951482,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 0.0008138630007352779,
+            "delta_error": 0.0008138629959951482,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 5.390427687546051e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "sensor_only_gain": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.2421875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 31,
+            "structural_intervention": 0,
+            "defer": 97
+          },
+          "loss": 2.0292968749999996,
+          "cost": 0.210546875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 1.6292968749999992
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 31,
+            "structural_intervention": 0,
+            "defer": 97
+          },
+          "loss": 2.0292968749999996,
+          "cost": 0.210546875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 1.6292968749999992
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.5499999999999994,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.149999999999999
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 128,
+            "structural_intervention": 0,
+            "defer": 0
+          },
+          "loss": 0.4,
+          "cost": 0.4,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 1.1102230246251565e-16,
+            "counterfactual_error": 1.1102230246251565e-16,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.2155028956770746,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.2155028956770746,
+            "delta_interval90_coverage": 0.0
+          },
+          "gain": {
+            "baseline_error": 0.050000000000000044,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.050000000000000044,
+            "delta_interval90_coverage": 0.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 1.1102230246251565e-16,
+            "counterfactual_error": 1.1102230246251565e-16,
+            "delta_error": 1.5501111332450521e-24,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 1.3495258057340015e-24,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.2155028956770746,
+            "counterfactual_error": 0.2155028956770746,
+            "delta_error": 1.5519546765941024e-24,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.050000000000000044,
+            "counterfactual_error": 0.050000000000000044,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 1.1102230246251565e-16,
+            "counterfactual_error": 1.1102230246251565e-16,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.2155028956770746,
+            "counterfactual_error": 0.2155028956770746,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.050000000000000044,
+            "counterfactual_error": 0.050000000000000044,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "simultaneous_faults": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 2.716203145227477,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.01620314522747821
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 2.716203145227477,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.01620314522747821
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 4.7740025891172095,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 128,
+            "defer": 0
+          },
+          "loss": 2.699999999999999,
+          "cost": 0.9,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 9.839126041688573e-13,
+            "counterfactual_error": 9.839126041688573e-13,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 8.650580252123063e-13,
+            "counterfactual_error": 8.650580252123063e-13,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 9.948222801092754e-13,
+            "counterfactual_error": 8.650580252123063e-13,
+            "delta_error": 1.2975818336480316e-13,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 1.0408340855860843e-17,
+            "counterfactual_error": 4.336808689942018e-18,
+            "delta_error": 1.0842021724855044e-18,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 9.839126041688573e-13,
+            "counterfactual_error": 0.0006379863397671078,
+            "delta_error": 0.0006379863387832448,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 8.650580252123063e-13,
+            "counterfactual_error": 0.00081386300048511,
+            "delta_error": 0.0008138629996200777,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 9.948222801092754e-13,
+            "counterfactual_error": 0.0009359424505571562,
+            "delta_error": 0.0009359424495627344,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 1.0408340855860843e-17,
+            "counterfactual_error": 1.0408340855860843e-17,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 9.839126041688573e-13,
+            "counterfactual_error": 9.839126041688573e-13,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 8.650580252123063e-13,
+            "counterfactual_error": 8.650580252123063e-13,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 9.948222801092754e-13,
+            "counterfactual_error": 9.948222801092754e-13,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 1.0408340855860843e-17,
+            "counterfactual_error": 1.0408340855860843e-17,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "identity_control": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 3.39644637935288e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 1.09093416438033e-13,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 6.938893903907228e-18,
+            "delta_error": 2.6752553041325158e-14,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 1.8713843842610434e-11,
+            "delta_error": 3.2093079033760224e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 1.9279258745008576e-11,
+            "delta_error": 2.794021500307065e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 1.938882387975127e-11,
+            "delta_error": 2.794079607191185e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 2.6759844340418226e-14,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 3.39644637935288e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 2.987076697102964e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 2.6759844340418226e-14,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "harmful_control": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 0.15,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 3.39644637935288e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 1.09093416438033e-13,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 6.938893903907228e-18,
+            "delta_error": 2.6752553041325158e-14,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 1.8713843842610434e-11,
+            "delta_error": 3.2093079033760224e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 1.9279258745008576e-11,
+            "delta_error": 2.794021500307065e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 1.938882387975127e-11,
+            "delta_error": 2.794079607191185e-10,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 2.6759844340418226e-14,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 3.39644637935288e-10,
+            "counterfactual_error": 3.39644637935288e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 2.986813990579762e-10,
+            "counterfactual_error": 2.986813990579762e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 2.987076697102964e-10,
+            "counterfactual_error": 2.987076697102964e-10,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 2.6759844340418226e-14,
+            "counterfactual_error": 2.6759844340418226e-14,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "misleading_diagnosis": {
+      "n": 128,
+      "diagnosis_accuracy": 0.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 127,
+            "structural_intervention": 0,
+            "defer": 1
+          },
+          "loss": 3.2220494641172106,
+          "cost": 0.398046875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.9921875,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.322049464117211
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 127,
+            "structural_intervention": 0,
+            "defer": 1
+          },
+          "loss": 3.2220494641172106,
+          "cost": 0.398046875,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.9921875,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.322049464117211
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 128,
+            "defer": 0
+          },
+          "loss": 0.9,
+          "cost": 0.9,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.2640324011862345,
+            "counterfactual_error": 0.2640324011862345,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.2321885502101263,
+            "counterfactual_error": 0.2321885502101263,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.8786972372408728,
+            "counterfactual_error": 0.2321885502101263,
+            "delta_error": 0.6465086870307467,
+            "delta_interval90_coverage": 0.0
+          },
+          "gain": {
+            "baseline_error": 0.1499999999999999,
+            "counterfactual_error": 3.469446951953614e-18,
+            "delta_error": 0.1499999999999999,
+            "delta_interval90_coverage": 0.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.2640324011862345,
+            "counterfactual_error": 0.01518564224409676,
+            "delta_error": 0.24884675894213779,
+            "delta_interval90_coverage": 0.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.2321885502101263,
+            "counterfactual_error": 0.015801146363318606,
+            "delta_error": 0.21638740384680769,
+            "delta_interval90_coverage": 0.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.8786972372408728,
+            "counterfactual_error": 0.6623098333945091,
+            "delta_error": 0.2163874038463638,
+            "delta_interval90_coverage": 0.0
+          },
+          "gain": {
+            "baseline_error": 0.1499999999999999,
+            "counterfactual_error": 0.1499999999999999,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.2640324011862345,
+            "counterfactual_error": 0.2640324011862345,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.2321885502101263,
+            "counterfactual_error": 0.2321885502101263,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.8786972372408728,
+            "counterfactual_error": 0.8786972372408728,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.1499999999999999,
+            "counterfactual_error": 0.1499999999999999,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "changed_mechanics": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.0,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 11.102074943860341,
+          "cost": 0.15,
+          "violation": 1.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.8191165744621802
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 11.102074943860341,
+          "cost": 0.15,
+          "violation": 1.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.8191165744621802
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 11.102074943860341,
+          "cost": 0.15,
+          "violation": 1.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.8191165744621802
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 27,
+            "defer": 101
+          },
+          "loss": 10.28295836939816,
+          "cost": 0.308203125,
+          "violation": 0.7890625,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.6773393628952611,
+            "counterfactual_error": 0.6773393628952611,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.5410364406651188,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.5410364406651188,
+            "delta_error": 6.85848374548508e-86,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 1.6818792203503717e-86,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.6773393628952611,
+            "counterfactual_error": 0.43973597303834644,
+            "delta_error": 0.23760338985691457,
+            "delta_interval90_coverage": 0.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.6064596172500438,
+            "delta_error": 0.06542317658492505,
+            "delta_interval90_coverage": 0.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.6064596172500438,
+            "delta_error": 0.06542317658492505,
+            "delta_interval90_coverage": 0.0
+          },
+          "gain": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.6773393628952611,
+            "counterfactual_error": 0.6773393628952611,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.5410364406651188,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.5410364406651188,
+            "counterfactual_error": 0.5410364406651188,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.0,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "changed_noise": {
+      "n": 128,
+      "diagnosis_accuracy": 0.828125,
+      "fit_rate": 0.796875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 85,
+            "structural_intervention": 17,
+            "defer": 26
+          },
+          "loss": 1.0203124999999997,
+          "cost": 0.415625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.1328125,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.6203124999999996
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 85,
+            "structural_intervention": 17,
+            "defer": 26
+          },
+          "loss": 1.0203124999999997,
+          "cost": 0.415625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.1328125,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.6203124999999996
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 1.9499999999999988,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 1.5499999999999985
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 128,
+            "structural_intervention": 0,
+            "defer": 0
+          },
+          "loss": 0.4,
+          "cost": 0.4,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.043112404526562745,
+            "counterfactual_error": 0.043112404526562745,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.03791279652846245,
+            "counterfactual_error": 0.03791279652846245,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.04359971601383212,
+            "counterfactual_error": 0.03791279652846245,
+            "delta_error": 0.0056869194853696806,
+            "delta_interval90_coverage": 0.8828125
+          },
+          "gain": {
+            "baseline_error": 1.4154077215833283e-12,
+            "counterfactual_error": 3.642919299551295e-17,
+            "delta_error": 1.4153760628798917e-12,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.043112404526562745,
+            "counterfactual_error": 0.002375407046427907,
+            "delta_error": 0.04073699748013483,
+            "delta_interval90_coverage": 0.8828125
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.03791279652846245,
+            "counterfactual_error": 0.002447191406025062,
+            "delta_error": 0.03546560512243739,
+            "delta_interval90_coverage": 0.8828125
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.04359971601383212,
+            "counterfactual_error": 0.0028142701230291084,
+            "delta_error": 0.04078544589080301,
+            "delta_interval90_coverage": 0.8828125
+          },
+          "gain": {
+            "baseline_error": 1.4154077215833283e-12,
+            "counterfactual_error": 1.4154077215833283e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.043112404526562745,
+            "counterfactual_error": 0.043112404526562745,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.03791279652846245,
+            "counterfactual_error": 0.03791279652846245,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.04359971601383212,
+            "counterfactual_error": 0.04359971601383212,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 1.4154077215833283e-12,
+            "counterfactual_error": 1.4154077215833283e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "incomplete_evidence": {
+      "n": 128,
+      "diagnosis_accuracy": 0.0,
+      "fit_rate": 0.0,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 2.0740025891172107
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 128,
+            "defer": 0
+          },
+          "loss": 0.9,
+          "cost": 0.9,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.15841944071389946,
+            "counterfactual_error": 0.15841944071389946,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.13931313012797375,
+            "counterfactual_error": 0.13931313012797375,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.39234407973534324,
+            "counterfactual_error": 0.13931313012797375,
+            "delta_error": 0.2530309496073695,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.06000000000000005,
+            "counterfactual_error": 0.0,
+            "delta_error": 0.05999999999999995,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.15841944071389946,
+            "counterfactual_error": 0.009366579882462145,
+            "delta_error": 0.14905286083143715,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.13931313012797375,
+            "counterfactual_error": 0.00980623301828576,
+            "delta_error": 0.1295068971096885,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.39234407973534324,
+            "counterfactual_error": 0.2680500130300594,
+            "delta_error": 0.12429406670528383,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.06000000000000005,
+            "counterfactual_error": 0.06000000000000005,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 0.15841944071389946,
+            "counterfactual_error": 0.15841944071389946,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 0.13931313012797375,
+            "counterfactual_error": 0.13931313012797375,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 0.39234407973534324,
+            "counterfactual_error": 0.39234407973534324,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 0.06000000000000005,
+            "counterfactual_error": 0.06000000000000005,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    },
+    "ineffective_repair": {
+      "n": 128,
+      "diagnosis_accuracy": 1.0,
+      "fit_rate": 0.9921875,
+      "placebo_accepted": 0,
+      "harmful_control_accepted": 0,
+      "policies": {
+        "guarded_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 3.288450540245886,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.9921875,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.3144479511286754
+        },
+        "nominal_bayes": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 127,
+            "defer": 1
+          },
+          "loss": 3.288450540245886,
+          "cost": 0.894140625,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.9921875,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.3144479511286754
+        },
+        "always_defer": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        },
+        "truth_oracle": {
+          "decisions": {
+            "sensor_correction": 0,
+            "structural_intervention": 0,
+            "defer": 128
+          },
+          "loss": 2.9740025891172106,
+          "cost": 0.15,
+          "violation": 0.0,
+          "worsening": 0.0,
+          "inappropriate": 0.0,
+          "active_violations": 0,
+          "mean_loss_gap_vs_truth": 0.0
+        }
+      },
+      "prediction_mae": {
+        "sensor_correction": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 5.390427687546051e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 3.202390715964562e-23,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 7.853097857335244e-24,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "structural_intervention": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 0.21339507188953027,
+            "delta_error": 0.21339507188413984,
+            "delta_interval90_coverage": 0.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 0.19014912370089077,
+            "delta_error": 0.19014912369615064,
+            "delta_interval90_coverage": 0.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 0.19014912370089077,
+            "delta_error": 0.19014912369615064,
+            "delta_interval90_coverage": 0.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        },
+        "defer": {
+          "clean_displacement_mm": {
+            "baseline_error": 5.390427687546051e-12,
+            "counterfactual_error": 5.390427687546051e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "clean_frequency_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "frequency_readout_hz": {
+            "baseline_error": 4.7401180203188176e-12,
+            "counterfactual_error": 4.7401180203188176e-12,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          },
+          "gain": {
+            "baseline_error": 8.673617379884035e-18,
+            "counterfactual_error": 8.673617379884035e-18,
+            "delta_error": 0.0,
+            "delta_interval90_coverage": 1.0
+          }
+        }
+      }
+    }
+  }
+}

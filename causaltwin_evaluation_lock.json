@@ -1,0 +1,29 @@
+{
+  "held_out_seeds": [
+    355000,
+    355127
+  ],
+  "development_seeds": [
+    354000,
+    354015
+  ],
+  "cases": [
+    "healthy_sensor_fault",
+    "damage_only",
+    "sensor_only_gain",
+    "simultaneous_faults",
+    "identity_control",
+    "harmful_control",
+    "misleading_diagnosis",
+    "changed_mechanics",
+    "changed_noise",
+    "incomplete_evidence",
+    "ineffective_repair"
+  ],
+  "sha256": {
+    "bridge.py": "891c3aea6cadaec8dc76893d6d24c75dbe61d0396d91b016722ac7dbefdf97e9",
+    "causaltwin.py": "5c98ec0ff16daceb80c8ffd5c3753073c4a3ee8546b012d21e96169d4ba16165",
+    "causaltwin_evaluation.py": "a5dfaa1a930a9e1686d8b9c4312e9fd42bb3726d299db0c595d3825fd31a2238"
+  },
+  "note": "Frozen after the 16-seed-per-case development controls and before held-out execution. Evaluates the demo scope only."
+}
