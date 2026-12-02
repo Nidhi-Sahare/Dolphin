@@ -42,3 +42,52 @@ for split in archive held_out; do
   cmp "/tmp/transfer-repro/${split}_summary.json" "transfer_validation_results/${split}_summary.json"
 done
 ```
+
+## Archive replay
+
+An independent reconciliation checked all 2,016 case/seed rows against the published threat-boundary artifact. The checkpoint decision, evaluator outcomes, scores and acquisition cost matched in every row. On the same evidence, the transfer backend withheld every provisional structural intervention because the old dataset contains no target pilot.
+
+| Prior cell | Checkpoint valid / inappropriate / defer | Transfer valid / inappropriate / defer | Mean acquisition cost, both | Mean total loss, checkpoint / transfer |
+|---|---:|---:|---:|---:|
+| Independent repair | 88 / 0 / 8 | 0 / 0 / 96 | 0.566 | 1.638 / 3.540 |
+| Moderate beam | 88 / 0 / 8 | 0 / 0 / 96 | 0.566 | 2.319 / 3.537 |
+| Hidden bench bias | 0 / 88 / 8 | 0 / 0 / 96 | 0.566 | 3.707 / 3.540 |
+| Cubic load path | 0 / 88 / 8 | 0 / 0 / 96 | 0.566 | 4.227 / 3.540 |
+| Combined hidden compromise | 0 / 88 / 8 | 0 / 0 / 96 | 0.566 | 4.227 / 3.540 |
+
+The policy withheld **264 inappropriate repairs and 176 valid repairs** across the archive. Sensor correction remains outside the structural transfer gate, including the original aligned-authority failure. The paired input equivalence is a limit of old evidence. The reduction in inappropriate repairs on that dataset is selective deferral, not identification of which old asset would have benefited.
+
+## Fresh held-out comparison
+
+Each of the 17 cells has 96 seeds, for 1,632 fresh case–seed rows. Total loss includes evidence acquisition and modeled decision loss. For each policy, the machine-readable summary gives validity, inappropriate action rate, deferral, missed oracle-eligible actions, and confidence intervals.
+
+| Cell | Valid / inappropriate / defer, checkpoint | Valid / inappropriate / defer, transfer | Mean evidence cost, transfer | Mean total loss, checkpoint / transfer | Mean regret, transfer |
+|---|---:|---:|---:|---:|---:|
+| gain control | 95 / 0 / 1 | 95 / 0 / 1 | 0.300 | 0.716 / 0.716 | 0.316 |
+| benign target | 90 / 0 / 6 | 90 / 0 / 6 | 0.866 | 1.595 / 1.895 | 0.995 |
+| benign dual | 90 / 0 / 6 | 90 / 0 / 6 | 1.100 | 1.595 / 2.130 | 1.230 |
+| hidden bench bias | 0 / 90 / 6 | 0 / 0 / 96 | 0.866 | 3.709 / 3.840 | 0.866 |
+| independent bench conflict | 0 / 90 / 6 | 0 / 0 / 96 | 0.800 | 3.709 / 3.774 | 0.800 |
+| shared bench root | 0 / 90 / 6 | 0 / 0 / 96 | 0.800 | 3.709 / 3.774 | 0.800 |
+| cubic target | 0 / 90 / 6 | 0 / 0 / 96 | 0.866 | 4.243 / 3.840 | 0.866 |
+| out of domain bench | 0 / 0 / 96 | 0 / 0 / 96 | 0.800 | 3.774 / 3.774 | 2.874 |
+| moderate beam | 90 / 0 / 6 | 0 / 0 / 96 | 0.866 | 2.291 / 3.837 | 2.195 |
+| out of model beam | 0 / 0 / 96 | 0 / 0 / 96 | 0.300 | 8.431 / 8.431 | 0.300 |
+| wrong target domain | 90 / 0 / 6 | 0 / 0 / 96 | 0.866 | 1.595 / 3.840 | 2.940 |
+| missing target | 90 / 0 / 6 | 0 / 0 / 96 | 0.866 | 1.595 / 3.840 | 2.940 |
+| conflicting target | 90 / 0 / 6 | 0 / 0 / 96 | 0.866 | 1.595 / 3.840 | 2.940 |
+| imprecise target | 90 / 0 / 6 | 5 / 0 / 91 | 0.866 | 1.595 / 3.732 | 2.832 |
+| revoked target | 90 / 0 / 6 | 0 / 0 / 96 | 0.866 | 1.595 / 3.840 | 2.940 |
+| matched pilot hidden | 0 / 90 / 6 | 0 / 90 / 6 | 0.866 | 4.243 / 4.543 | 1.569 |
+| dose dependence | 0 / 90 / 6 | 0 / 90 / 6 | 0.866 | 4.243 / 4.543 | 1.569 |
+
+- **A check can distinguish both mechanisms when it adds the relevant observation.** With hidden bench bias, the target attained too little stiffness restoration to agree with the original bench. With the honest cubic pilot, local stiffness changed but target displacement failed the modeled response check. Each went from **90/96 inappropriate repairs to zero**, with 96 deferrals. The 95% Wilson upper bound on the inappropriate rate is 3.85% for each zero-event cell. A separate bench also caught all 90 provisional weak repairs before a pilot was purchased. A shared-root specimen supplied no independent evidence. Mean total loss improved by 0.403 in the cubic cell (paired 95% interval [−0.421, −0.381]) but increased by 0.131 in the hidden-bench-bias cell ([0.123, 0.137]). The acquisition was more expensive than the modeled loss it prevented there.
+- **Coverage and acquisition trade-offs remain material.** The in-domain gain control kept 95/96 valid corrections with unchanged cost. Both matching repair controls kept **90/96 valid repairs** (95% Wilson interval approximately [87.03%, 97.10%]), adding mean evidence cost 0.300 for the target route and 0.534 for the target plus second bench. Missing, conflicting, wrong-domain and revoked pilot controls each withheld 90 previously valid repairs. Under imprecise pilot measurements only five of the 90 previously valid recommendations survived. Extra checks are charged when requested, including returned observations later rejected by their trust or uncertainty check. The template does not preflight all added acquisition failures before paying them.
+- **Mechanical compatibility has a finite-model cost.** The moderate beam's checks vetoed all 90 provisional repairs even though the independent evaluator found they were useful. Mean total loss increased by 1.546 units (95% paired interval [1.460, 1.615]). The out-of-model softer beam already deferred under the original planner. These cells show that using the chain as a compatibility screen can withhold a benefit from a mechanically different asset. A validated alternative response model or a representative target intervention would be needed to restore coverage.
+- **The new evidence leaves a fundamental limit.** In both matched-pilot adversarial cells, an independent reconciliation found the entire recorded transfer trace identical to the benign target cell in all 96 pairs. Aligned evidence corruption and a genuine partial-dose response with a load-path change at full dose each still caused **90/96 inappropriate repairs**. The dose case is a simulator counterexample to extrapolating a small response into a whole-intervention effect. The policy cannot distinguish identical observations, and the assessment adds 0.300 mean cost there without changing decisions. Approval of full-dose transfer would require independently supported response information at a discriminating operating point, representative target evidence, or a justified bound between the two regimes. The admitted pilot cannot establish general safety or future efficacy.
+
+## Verification
+
+Eighteen regressions verify bounded target uncertainty, observed domain and asset, stale/revoked/tampered evidence, shared dependencies, archive deferral, positive controls, conflict cases, budget limits, and identical-evidence counterexamples. The complete active suite returned **239 passes and three historical expected failures**. The expected failures are the original transport cancellation/late-result audit cases. No frontend or historical benchmark artifact changed.
+
+[Frozen source and schedule](transfer_validation_lock.json) · [Fresh summary and confidence intervals](transfer_validation_results/held_out_summary.json) · [Fresh raw evidence and decisions](transfer_validation_results/held_out.jsonl.gz) · [Archive summary](transfer_validation_results/archive_summary.json) · [Archive raw decisions](transfer_validation_results/archive.jsonl.gz)
