@@ -1,0 +1,149 @@
+import json
+import sqlite3
+
+import pytest
+
+from causaltwin_replay import calculate_replay, replay_panel
+from structural_evidence_store import StructuralEvidenceStore, TARGET
+from structural_transfer_demo import correct_displacement, reassess, register
+
+
+@pytest.fixture
+def store(tmp_path):
+    return StructuralEvidenceStore(tmp_path / "structural.sqlite", create=True)
+
+
+def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(store):
+    assert register(store, "bridge-a", "episode-a") == "published"
+    assert register(store, "bridge-b", "episode-b") == "published"
+    assert register(store, "withheld", "episode-a", "initial") == "published"
+    original = store.history("bridge-a")["decisions"][0]
+    unrelated = store.history("bridge-b")
+    withheld = store.history("withheld")
+    assert original["result"] == json.loads(json.dumps(
+        calculate_replay({"scenario": "consistent", "stage": "target"})
+    ))
+    assert original["result"]["decision"]["action"] == "structural_intervention"
+    assert original["inputs"]["panel"]["replies"]["target_pilot"]
+    assert original["result"]["target"]["provenance"]["receipts"]
+    assert original["result"]["transfer"]["evidence"][0]["dependencies"]
+    assert not withheld["decisions"][0]["result"]["target"]["offered"]
+    assert "pilot-capture" not in json.dumps(withheld)
+    assert "pilot-trolley" not in json.dumps(withheld)
+    with pytest.raises(ValueError, match="already revealed"):
+        correct_displacement(store, "withheld", .88, "Correct the synthetic pilot")
+
+    assert correct_displacement(store, "bridge-a", .88, "Correct the synthetic pilot") == 2
+    pending = store.history("bridge-a")
+    assert pending["status"] == "pending_reassessment"
+    assert pending["decisions"] == [original]
+    assert store.history("bridge-b") == unrelated
+    assert store.history("withheld") == withheld
+    assert reassess(StructuralEvidenceStore(store.path), "bridge-a") == "published"
+    completed = store.history("bridge-a")
+    before, after = completed["decisions"]
+    assert before == original
+    assert after["predecessor"] == before["id"]
+    assert completed["status"] == "current"
+    assert after["result"]["decision"]["action"] == "defer"
+    assert after["result"]["transfer"]["reasons"]
+    assert after["explanation"]["action_changed"] is True
+    assert after["explanation"]["transfer_reasons"] == after["result"]["transfer"]["reasons"]
+    [change] = after["explanation"]["evidence_changes"]
+    assert change["slot"] == TARGET
+    assert change["previous_id"] != change["id"]
+    assert change["reason"] == "Correct the synthetic pilot"
+    assert after["result"]["target"]["observation"]["after_mm"] == .88
+    assert store.history("bridge-b") == unrelated
+    assert store.history("withheld") == withheld
+
+
+def test_retry_is_idempotent_and_records_same_action_successor(store):
+    register(store, "bridge", "episode")
+    assert correct_displacement(store, "bridge", .807, "Small synthetic correction") == 2
+    assert correct_displacement(store, "bridge", .807, "Retry correction") == 2
+    assert reassess(store, "bridge") == "published"
+    assert reassess(store, "bridge") == "no_pending_job"
+    history = store.history("bridge")
+    assert len(history["decisions"]) == 2
+    explanation = history["decisions"][1]["explanation"]
+    assert explanation["action"] == "structural_intervention"
+    assert explanation["action_changed"] is False
+    assert explanation["transfer_status"] == "supported_under_protocol"
+
+
+def test_newer_revision_during_reassessment_prevents_stale_publication(store, monkeypatch):
+    register(store, "bridge", "episode")
+    first = store.history("bridge")["decisions"][0]
+    correct_displacement(store, "bridge", .88, "First correction")
+
+    def revise_after_snapshot(panel, request, configuration):
+        assert panel["replies"]["target_pilot"][1]["after_mm"] == .88
+        correct_displacement(StructuralEvidenceStore(store.path), "bridge", .807, "Newer correction")
+        return replay_panel(panel, request, configuration)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr("structural_transfer_demo.replay_panel", revise_after_snapshot)
+        assert reassess(store, "bridge") == "stale_snapshot"
+
+    pending = store.history("bridge")
+    assert pending["status"] == "pending_reassessment"
+    assert pending["job"]["revision"] == 3
+    assert pending["decisions"] == [first]
+    assert reassess(store, "bridge") == "published"
+    final = store.history("bridge")
+    assert [decision["revision"] for decision in final["decisions"]] == [1, 3]
+    assert final["decisions"][1]["result"]["target"]["observation"]["after_mm"] == .807
+
+
+def test_planner_failure_leaves_prior_action_readable_and_job_retryable(store, monkeypatch):
+    register(store, "bridge", "episode")
+    original = store.history("bridge")["decisions"][0]
+    correct_displacement(store, "bridge", .88, "Correct pilot displacement")
+
+    def unavailable(*args):
+        raise RuntimeError("solver temporarily unavailable")
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr("structural_transfer_demo.replay_panel", unavailable)
+        assert reassess(store, "bridge") == "planner_error"
+
+    pending = store.history("bridge")
+    assert pending["status"] == "pending_reassessment"
+    assert pending["job"]["attempts"] == 1
+    assert pending["job"]["last_error"] == "RuntimeError: solver temporarily unavailable"
+    assert pending["decisions"] == [original]
+    assert original["result"]["decision"]["action"] == "structural_intervention"
+    assert reassess(StructuralEvidenceStore(store.path), "bridge") == "published"
+    complete = store.history("bridge")
+    assert complete["job"]["attempts"] == 2
+    assert complete["job"]["last_error"] is None
+    assert len(complete["decisions"]) == 2
+
+
+def test_two_workers_on_same_snapshot_publish_at_most_one_successor(store, monkeypatch):
+    register(store, "bridge", "episode")
+    correct_displacement(store, "bridge", .88, "Correct pilot displacement")
+    other = StructuralEvidenceStore(store.path)
+
+    def finish_other_worker(panel, request, configuration):
+        with monkeypatch.context() as scoped:
+            scoped.setattr("structural_transfer_demo.replay_panel", replay_panel)
+            assert reassess(other, "bridge") == "published"
+        return replay_panel(panel, request, configuration)
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr("structural_transfer_demo.replay_panel", finish_other_worker)
+        assert reassess(store, "bridge") == "stale_snapshot"
+    assert len(store.history("bridge")["decisions"]) == 2
+
+
+def test_refuses_existing_experiment_database(tmp_path):
+    database = tmp_path / "experiment.sqlite"
+    with sqlite3.connect(database) as db:
+        db.execute("CREATE TABLE state (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        db.execute("INSERT INTO state VALUES (1, '{}')")
+    before = database.read_bytes()
+    with pytest.raises(ValueError, match="not a SwarmMind structural evidence store"):
+        StructuralEvidenceStore(database, create=True)
+    assert database.read_bytes() == before
