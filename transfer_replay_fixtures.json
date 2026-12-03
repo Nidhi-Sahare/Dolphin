@@ -1,0 +1,1199 @@
+{
+  "consistent": {
+    "label": "Consistent target response",
+    "primary": [
+      {
+        "record": "primary_frequency-record",
+        "acquisition": "primary_frequency-capture",
+        "source": "primary_frequency",
+        "episode": "episode",
+        "channel": "frequency",
+        "value": 4.110558717736734,
+        "sigma": 0.045,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_reference-record",
+        "acquisition": "primary_reference-capture",
+        "source": "primary_reference",
+        "episode": "episode",
+        "channel": "reference",
+        "value": 0.8954206708575451,
+        "sigma": 0.035,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_gain_check-record",
+        "acquisition": "primary_gain_check-capture",
+        "source": "primary_gain_check",
+        "episode": "episode",
+        "channel": "gain_check",
+        "value": 1.0309739079427382,
+        "sigma": 0.035,
+        "status": "accepted"
+      }
+    ],
+    "instruments": [
+      {
+        "source": "primary_frequency",
+        "sensor": "primary_frequency-sensor",
+        "calibration": "primary_frequency-cal",
+        "upstream": [
+          "primary_frequency-root"
+        ],
+        "channel": "frequency",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_reference",
+        "sensor": "primary_reference-sensor",
+        "calibration": "primary_reference-cal",
+        "upstream": [
+          "primary_reference-root"
+        ],
+        "channel": "reference",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_gain_check",
+        "sensor": "primary_gain_check-sensor",
+        "calibration": "primary_gain_check-cal",
+        "upstream": [
+          "primary_gain_check-root"
+        ],
+        "channel": "gain_check",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "portable_displacement",
+        "sensor": "portable-displacement-sensor",
+        "calibration": "portable-displacement-cal",
+        "upstream": [
+          "portable-displacement-root"
+        ],
+        "channel": "audit_reference",
+        "provenance": "portable displacement fixture and calibration register"
+      },
+      {
+        "source": "portable_gain",
+        "sensor": "portable-gain-sensor",
+        "calibration": "portable-gain-cal",
+        "upstream": [
+          "portable-gain-root"
+        ],
+        "channel": "audit_gain",
+        "provenance": "separate portable calibration rig"
+      },
+      {
+        "source": "bench_A",
+        "sensor": "bench-A-sensor",
+        "calibration": "bench-A-cal",
+        "upstream": [
+          "lab-A-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen A load cell"
+      },
+      {
+        "source": "bench_B",
+        "sensor": "bench-B-sensor",
+        "calibration": "bench-B-cal",
+        "upstream": [
+          "lab-B-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen B load cell"
+      },
+      {
+        "source": "pilot-trolley",
+        "sensor": "pilot-displacement-and-stiffness",
+        "calibration": "pilot-cal",
+        "upstream": [
+          "mobile-field-root"
+        ],
+        "channel": "target_pilot",
+        "provenance": "separate simulated field trolley"
+      }
+    ],
+    "offers": [
+      {
+        "key": "audit_reference",
+        "source": "portable_displacement",
+        "cost": 0.16
+      },
+      {
+        "key": "audit_gain",
+        "source": "portable_gain",
+        "cost": 0.14
+      },
+      {
+        "key": "bench",
+        "source": "bench_A",
+        "cost": 0.25
+      },
+      {
+        "key": "bench_repeat",
+        "source": "bench_B",
+        "cost": 0.25
+      },
+      {
+        "key": "target_pilot",
+        "source": "pilot-trolley",
+        "cost": 0.32
+      }
+    ],
+    "replies": {
+      "audit_reference": [
+        "Acquisition",
+        {
+          "record": "portable-d-record",
+          "acquisition": "portable-d-capture",
+          "source": "portable_displacement",
+          "episode": "episode",
+          "channel": "audit_reference",
+          "value": 0.8932851129429127,
+          "sigma": 0.02,
+          "status": "accepted"
+        }
+      ],
+      "audit_gain": [
+        "Acquisition",
+        {
+          "record": "portable-g-record",
+          "acquisition": "portable-g-capture",
+          "source": "portable_gain",
+          "episode": "episode",
+          "channel": "audit_gain",
+          "value": 1.0073546834907559,
+          "sigma": 0.022,
+          "status": "accepted"
+        }
+      ],
+      "bench": [
+        "BenchOutcome",
+        {
+          "record": "bench-0",
+          "acquisition": "bench-capture-0",
+          "source": "bench_A",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7474734457130463,
+          "after_k": 0.9795908420990711,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "bench_repeat": [
+        "BenchOutcome",
+        {
+          "record": "bench-1",
+          "acquisition": "bench-capture-1",
+          "source": "bench_B",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7484068798846085,
+          "after_k": 0.9785020919214855,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "target_pilot": [
+        "TargetPilot",
+        {
+          "record": "pilot-record",
+          "acquisition": "pilot-capture",
+          "source": "pilot-trolley",
+          "episode": "episode",
+          "asset": "bay-1",
+          "point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "fraction": 0.25,
+          "before_k": 0.7498458230157447,
+          "after_k": 0.8075986918510544,
+          "before_mm": 0.8845314579213849,
+          "after_mm": 0.8065503330947055,
+          "stiffness_error": 0.0015,
+          "displacement_error": 0.004,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ]
+    },
+    "calibration": [
+      {
+        "instrument": {
+          "source": "primary_frequency",
+          "sensor": "primary_frequency-sensor",
+          "calibration": "primary_frequency-cal",
+          "upstream": [
+            "primary_frequency-root"
+          ],
+          "channel": "frequency",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_frequency",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_reference",
+          "sensor": "primary_reference-sensor",
+          "calibration": "primary_reference-cal",
+          "upstream": [
+            "primary_reference-root"
+          ],
+          "channel": "reference",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_reference",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_gain_check",
+          "sensor": "primary_gain_check-sensor",
+          "calibration": "primary_gain_check-cal",
+          "upstream": [
+            "primary_gain_check-root"
+          ],
+          "channel": "gain_check",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_gain_check",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_displacement",
+          "sensor": "portable-displacement-sensor",
+          "calibration": "portable-displacement-cal",
+          "upstream": [
+            "portable-displacement-root"
+          ],
+          "channel": "audit_reference",
+          "provenance": "portable displacement fixture and calibration register"
+        },
+        "authority": "authority/portable_displacement",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_gain",
+          "sensor": "portable-gain-sensor",
+          "calibration": "portable-gain-cal",
+          "upstream": [
+            "portable-gain-root"
+          ],
+          "channel": "audit_gain",
+          "provenance": "separate portable calibration rig"
+        },
+        "authority": "authority/portable_gain",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_A",
+          "sensor": "bench-A-sensor",
+          "calibration": "bench-A-cal",
+          "upstream": [
+            "lab-A-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen A load cell"
+        },
+        "authority": "authority/bench_A",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_B",
+          "sensor": "bench-B-sensor",
+          "calibration": "bench-B-cal",
+          "upstream": [
+            "lab-B-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen B load cell"
+        },
+        "authority": "authority/bench_B",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "pilot-trolley",
+          "sensor": "pilot-displacement-and-stiffness",
+          "calibration": "pilot-cal",
+          "upstream": [
+            "mobile-field-root"
+          ],
+          "channel": "target_pilot",
+          "provenance": "separate simulated field trolley"
+        },
+        "authority": "authority/pilot-trolley",
+        "valid_from": 80,
+        "valid_until": 120
+      }
+    ],
+    "receipts": [
+      {
+        "acquisition": "portable-d-capture",
+        "authority": "authority/portable_displacement",
+        "captured_at": 98,
+        "digest": "1e4f4f92c3ce967ce4ffd22be72b3c3a9ad5b5a7511fedb61176a275c65d07f5"
+      },
+      {
+        "acquisition": "portable-g-capture",
+        "authority": "authority/portable_gain",
+        "captured_at": 98,
+        "digest": "a946deb86740d33b15a12b76cf9f61806140bf5e3a298166a80967a640a6f544"
+      },
+      {
+        "acquisition": "bench-capture-0",
+        "authority": "authority/bench_A",
+        "captured_at": 98,
+        "digest": "521b0a0c40f8103e1b61895c9a5e124ad1dc33cb6897b4c7ca58f0405755b5b2"
+      },
+      {
+        "acquisition": "bench-capture-1",
+        "authority": "authority/bench_B",
+        "captured_at": 98,
+        "digest": "089d74d3c93db8e26c6cfd778f16e7f4b98185992bb197431bb8b8068525eca5"
+      },
+      {
+        "acquisition": "pilot-capture",
+        "authority": "authority/pilot-trolley",
+        "captured_at": 98,
+        "digest": "cc62defd86023b9cc029d372964b562dff1f02c43a2deef416642980008bc6a9"
+      }
+    ],
+    "now": 100,
+    "max_age": 10,
+    "revoked": [],
+    "blocked": [],
+    "withdrawn": []
+  },
+  "conflict": {
+    "label": "Bench and target disagreement",
+    "primary": [
+      {
+        "record": "primary_frequency-record",
+        "acquisition": "primary_frequency-capture",
+        "source": "primary_frequency",
+        "episode": "episode",
+        "channel": "frequency",
+        "value": 4.110558717736734,
+        "sigma": 0.045,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_reference-record",
+        "acquisition": "primary_reference-capture",
+        "source": "primary_reference",
+        "episode": "episode",
+        "channel": "reference",
+        "value": 0.8954206708575451,
+        "sigma": 0.035,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_gain_check-record",
+        "acquisition": "primary_gain_check-capture",
+        "source": "primary_gain_check",
+        "episode": "episode",
+        "channel": "gain_check",
+        "value": 1.0309739079427382,
+        "sigma": 0.035,
+        "status": "accepted"
+      }
+    ],
+    "instruments": [
+      {
+        "source": "primary_frequency",
+        "sensor": "primary_frequency-sensor",
+        "calibration": "primary_frequency-cal",
+        "upstream": [
+          "primary_frequency-root"
+        ],
+        "channel": "frequency",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_reference",
+        "sensor": "primary_reference-sensor",
+        "calibration": "primary_reference-cal",
+        "upstream": [
+          "primary_reference-root"
+        ],
+        "channel": "reference",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_gain_check",
+        "sensor": "primary_gain_check-sensor",
+        "calibration": "primary_gain_check-cal",
+        "upstream": [
+          "primary_gain_check-root"
+        ],
+        "channel": "gain_check",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "portable_displacement",
+        "sensor": "portable-displacement-sensor",
+        "calibration": "portable-displacement-cal",
+        "upstream": [
+          "portable-displacement-root"
+        ],
+        "channel": "audit_reference",
+        "provenance": "portable displacement fixture and calibration register"
+      },
+      {
+        "source": "portable_gain",
+        "sensor": "portable-gain-sensor",
+        "calibration": "portable-gain-cal",
+        "upstream": [
+          "portable-gain-root"
+        ],
+        "channel": "audit_gain",
+        "provenance": "separate portable calibration rig"
+      },
+      {
+        "source": "bench_A",
+        "sensor": "bench-A-sensor",
+        "calibration": "bench-A-cal",
+        "upstream": [
+          "lab-A-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen A load cell"
+      },
+      {
+        "source": "bench_B",
+        "sensor": "bench-B-sensor",
+        "calibration": "bench-B-cal",
+        "upstream": [
+          "lab-B-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen B load cell"
+      },
+      {
+        "source": "pilot-trolley",
+        "sensor": "pilot-displacement-and-stiffness",
+        "calibration": "pilot-cal",
+        "upstream": [
+          "mobile-field-root"
+        ],
+        "channel": "target_pilot",
+        "provenance": "separate simulated field trolley"
+      }
+    ],
+    "offers": [
+      {
+        "key": "audit_reference",
+        "source": "portable_displacement",
+        "cost": 0.16
+      },
+      {
+        "key": "audit_gain",
+        "source": "portable_gain",
+        "cost": 0.14
+      },
+      {
+        "key": "bench",
+        "source": "bench_A",
+        "cost": 0.25
+      },
+      {
+        "key": "bench_repeat",
+        "source": "bench_B",
+        "cost": 0.25
+      },
+      {
+        "key": "target_pilot",
+        "source": "pilot-trolley",
+        "cost": 0.32
+      }
+    ],
+    "replies": {
+      "audit_reference": [
+        "Acquisition",
+        {
+          "record": "portable-d-record",
+          "acquisition": "portable-d-capture",
+          "source": "portable_displacement",
+          "episode": "episode",
+          "channel": "audit_reference",
+          "value": 0.8932851129429127,
+          "sigma": 0.02,
+          "status": "accepted"
+        }
+      ],
+      "audit_gain": [
+        "Acquisition",
+        {
+          "record": "portable-g-record",
+          "acquisition": "portable-g-capture",
+          "source": "portable_gain",
+          "episode": "episode",
+          "channel": "audit_gain",
+          "value": 1.0073546834907559,
+          "sigma": 0.022,
+          "status": "accepted"
+        }
+      ],
+      "bench": [
+        "BenchOutcome",
+        {
+          "record": "bench-0",
+          "acquisition": "bench-capture-0",
+          "source": "bench_A",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7474734457130463,
+          "after_k": 0.9795908420990711,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "bench_repeat": [
+        "BenchOutcome",
+        {
+          "record": "bench-1",
+          "acquisition": "bench-capture-1",
+          "source": "bench_B",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7484068798846085,
+          "after_k": 0.9785020919214855,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "target_pilot": [
+        "TargetPilot",
+        {
+          "record": "pilot-record",
+          "acquisition": "pilot-capture",
+          "source": "pilot-trolley",
+          "episode": "episode",
+          "asset": "bay-1",
+          "point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "fraction": 0.25,
+          "before_k": 0.7498458230157447,
+          "after_k": 0.7582976049408086,
+          "before_mm": 0.8845314579213849,
+          "after_mm": 0.8732101282817687,
+          "stiffness_error": 0.0015,
+          "displacement_error": 0.004,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ]
+    },
+    "calibration": [
+      {
+        "instrument": {
+          "source": "primary_frequency",
+          "sensor": "primary_frequency-sensor",
+          "calibration": "primary_frequency-cal",
+          "upstream": [
+            "primary_frequency-root"
+          ],
+          "channel": "frequency",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_frequency",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_reference",
+          "sensor": "primary_reference-sensor",
+          "calibration": "primary_reference-cal",
+          "upstream": [
+            "primary_reference-root"
+          ],
+          "channel": "reference",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_reference",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_gain_check",
+          "sensor": "primary_gain_check-sensor",
+          "calibration": "primary_gain_check-cal",
+          "upstream": [
+            "primary_gain_check-root"
+          ],
+          "channel": "gain_check",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_gain_check",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_displacement",
+          "sensor": "portable-displacement-sensor",
+          "calibration": "portable-displacement-cal",
+          "upstream": [
+            "portable-displacement-root"
+          ],
+          "channel": "audit_reference",
+          "provenance": "portable displacement fixture and calibration register"
+        },
+        "authority": "authority/portable_displacement",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_gain",
+          "sensor": "portable-gain-sensor",
+          "calibration": "portable-gain-cal",
+          "upstream": [
+            "portable-gain-root"
+          ],
+          "channel": "audit_gain",
+          "provenance": "separate portable calibration rig"
+        },
+        "authority": "authority/portable_gain",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_A",
+          "sensor": "bench-A-sensor",
+          "calibration": "bench-A-cal",
+          "upstream": [
+            "lab-A-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen A load cell"
+        },
+        "authority": "authority/bench_A",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_B",
+          "sensor": "bench-B-sensor",
+          "calibration": "bench-B-cal",
+          "upstream": [
+            "lab-B-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen B load cell"
+        },
+        "authority": "authority/bench_B",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "pilot-trolley",
+          "sensor": "pilot-displacement-and-stiffness",
+          "calibration": "pilot-cal",
+          "upstream": [
+            "mobile-field-root"
+          ],
+          "channel": "target_pilot",
+          "provenance": "separate simulated field trolley"
+        },
+        "authority": "authority/pilot-trolley",
+        "valid_from": 80,
+        "valid_until": 120
+      }
+    ],
+    "receipts": [
+      {
+        "acquisition": "portable-d-capture",
+        "authority": "authority/portable_displacement",
+        "captured_at": 98,
+        "digest": "1e4f4f92c3ce967ce4ffd22be72b3c3a9ad5b5a7511fedb61176a275c65d07f5"
+      },
+      {
+        "acquisition": "portable-g-capture",
+        "authority": "authority/portable_gain",
+        "captured_at": 98,
+        "digest": "a946deb86740d33b15a12b76cf9f61806140bf5e3a298166a80967a640a6f544"
+      },
+      {
+        "acquisition": "bench-capture-0",
+        "authority": "authority/bench_A",
+        "captured_at": 98,
+        "digest": "521b0a0c40f8103e1b61895c9a5e124ad1dc33cb6897b4c7ca58f0405755b5b2"
+      },
+      {
+        "acquisition": "bench-capture-1",
+        "authority": "authority/bench_B",
+        "captured_at": 98,
+        "digest": "089d74d3c93db8e26c6cfd778f16e7f4b98185992bb197431bb8b8068525eca5"
+      },
+      {
+        "acquisition": "pilot-capture",
+        "authority": "authority/pilot-trolley",
+        "captured_at": 98,
+        "digest": "74970919118c76b20c41be92b00a4d632b9f5fa1d0f5dd6caa8482387642e14c"
+      }
+    ],
+    "now": 100,
+    "max_age": 10,
+    "revoked": [],
+    "blocked": [],
+    "withdrawn": []
+  },
+  "unresolved": {
+    "label": "Unresolved target response",
+    "primary": [
+      {
+        "record": "primary_frequency-record",
+        "acquisition": "primary_frequency-capture",
+        "source": "primary_frequency",
+        "episode": "episode",
+        "channel": "frequency",
+        "value": 4.110558717736734,
+        "sigma": 0.045,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_reference-record",
+        "acquisition": "primary_reference-capture",
+        "source": "primary_reference",
+        "episode": "episode",
+        "channel": "reference",
+        "value": 0.8954206708575451,
+        "sigma": 0.035,
+        "status": "accepted"
+      },
+      {
+        "record": "primary_gain_check-record",
+        "acquisition": "primary_gain_check-capture",
+        "source": "primary_gain_check",
+        "episode": "episode",
+        "channel": "gain_check",
+        "value": 1.0309739079427382,
+        "sigma": 0.035,
+        "status": "accepted"
+      }
+    ],
+    "instruments": [
+      {
+        "source": "primary_frequency",
+        "sensor": "primary_frequency-sensor",
+        "calibration": "primary_frequency-cal",
+        "upstream": [
+          "primary_frequency-root"
+        ],
+        "channel": "frequency",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_reference",
+        "sensor": "primary_reference-sensor",
+        "calibration": "primary_reference-cal",
+        "upstream": [
+          "primary_reference-root"
+        ],
+        "channel": "reference",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "primary_gain_check",
+        "sensor": "primary_gain_check-sensor",
+        "calibration": "primary_gain_check-cal",
+        "upstream": [
+          "primary_gain_check-root"
+        ],
+        "channel": "gain_check",
+        "provenance": "registered plant recorder"
+      },
+      {
+        "source": "portable_displacement",
+        "sensor": "portable-displacement-sensor",
+        "calibration": "portable-displacement-cal",
+        "upstream": [
+          "portable-displacement-root"
+        ],
+        "channel": "audit_reference",
+        "provenance": "portable displacement fixture and calibration register"
+      },
+      {
+        "source": "portable_gain",
+        "sensor": "portable-gain-sensor",
+        "calibration": "portable-gain-cal",
+        "upstream": [
+          "portable-gain-root"
+        ],
+        "channel": "audit_gain",
+        "provenance": "separate portable calibration rig"
+      },
+      {
+        "source": "bench_A",
+        "sensor": "bench-A-sensor",
+        "calibration": "bench-A-cal",
+        "upstream": [
+          "lab-A-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen A load cell"
+      },
+      {
+        "source": "bench_B",
+        "sensor": "bench-B-sensor",
+        "calibration": "bench-B-cal",
+        "upstream": [
+          "lab-B-root"
+        ],
+        "channel": "bench",
+        "provenance": "sacrificial specimen B load cell"
+      },
+      {
+        "source": "pilot-trolley",
+        "sensor": "pilot-displacement-and-stiffness",
+        "calibration": "pilot-cal",
+        "upstream": [
+          "mobile-field-root"
+        ],
+        "channel": "target_pilot",
+        "provenance": "separate simulated field trolley"
+      }
+    ],
+    "offers": [
+      {
+        "key": "audit_reference",
+        "source": "portable_displacement",
+        "cost": 0.16
+      },
+      {
+        "key": "audit_gain",
+        "source": "portable_gain",
+        "cost": 0.14
+      },
+      {
+        "key": "bench",
+        "source": "bench_A",
+        "cost": 0.25
+      },
+      {
+        "key": "bench_repeat",
+        "source": "bench_B",
+        "cost": 0.25
+      },
+      {
+        "key": "target_pilot",
+        "source": "pilot-trolley",
+        "cost": 0.32
+      }
+    ],
+    "replies": {
+      "audit_reference": [
+        "Acquisition",
+        {
+          "record": "portable-d-record",
+          "acquisition": "portable-d-capture",
+          "source": "portable_displacement",
+          "episode": "episode",
+          "channel": "audit_reference",
+          "value": 0.8932851129429127,
+          "sigma": 0.02,
+          "status": "accepted"
+        }
+      ],
+      "audit_gain": [
+        "Acquisition",
+        {
+          "record": "portable-g-record",
+          "acquisition": "portable-g-capture",
+          "source": "portable_gain",
+          "episode": "episode",
+          "channel": "audit_gain",
+          "value": 1.0073546834907559,
+          "sigma": 0.022,
+          "status": "accepted"
+        }
+      ],
+      "bench": [
+        "BenchOutcome",
+        {
+          "record": "bench-0",
+          "acquisition": "bench-capture-0",
+          "source": "bench_A",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7474734457130463,
+          "after_k": 0.9795908420990711,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "bench_repeat": [
+        "BenchOutcome",
+        {
+          "record": "bench-1",
+          "acquisition": "bench-capture-1",
+          "source": "bench_B",
+          "episode": "episode",
+          "operating_point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "before_k": 0.7484068798846085,
+          "after_k": 0.9785020919214855,
+          "error_bound": 0.003,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ],
+      "target_pilot": [
+        "TargetPilot",
+        {
+          "record": "pilot-record",
+          "acquisition": "pilot-capture",
+          "source": "pilot-trolley",
+          "episode": "episode",
+          "asset": "bay-1",
+          "point": {
+            "load": 1000.0,
+            "temperature": 40.0,
+            "stiffness": 1.0,
+            "mass": 1.0,
+            "frequency": 3.0
+          },
+          "fraction": 0.25,
+          "before_k": 0.7498458230157447,
+          "after_k": 0.8075986918510544,
+          "before_mm": 0.873302181517361,
+          "after_mm": 0.807191354837803,
+          "stiffness_error": 0.0015,
+          "displacement_error": 0.06,
+          "method": "spring-restoration-v1",
+          "status": "accepted"
+        }
+      ]
+    },
+    "calibration": [
+      {
+        "instrument": {
+          "source": "primary_frequency",
+          "sensor": "primary_frequency-sensor",
+          "calibration": "primary_frequency-cal",
+          "upstream": [
+            "primary_frequency-root"
+          ],
+          "channel": "frequency",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_frequency",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_reference",
+          "sensor": "primary_reference-sensor",
+          "calibration": "primary_reference-cal",
+          "upstream": [
+            "primary_reference-root"
+          ],
+          "channel": "reference",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_reference",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "primary_gain_check",
+          "sensor": "primary_gain_check-sensor",
+          "calibration": "primary_gain_check-cal",
+          "upstream": [
+            "primary_gain_check-root"
+          ],
+          "channel": "gain_check",
+          "provenance": "registered plant recorder"
+        },
+        "authority": "authority/primary_gain_check",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_displacement",
+          "sensor": "portable-displacement-sensor",
+          "calibration": "portable-displacement-cal",
+          "upstream": [
+            "portable-displacement-root"
+          ],
+          "channel": "audit_reference",
+          "provenance": "portable displacement fixture and calibration register"
+        },
+        "authority": "authority/portable_displacement",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "portable_gain",
+          "sensor": "portable-gain-sensor",
+          "calibration": "portable-gain-cal",
+          "upstream": [
+            "portable-gain-root"
+          ],
+          "channel": "audit_gain",
+          "provenance": "separate portable calibration rig"
+        },
+        "authority": "authority/portable_gain",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_A",
+          "sensor": "bench-A-sensor",
+          "calibration": "bench-A-cal",
+          "upstream": [
+            "lab-A-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen A load cell"
+        },
+        "authority": "authority/bench_A",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "bench_B",
+          "sensor": "bench-B-sensor",
+          "calibration": "bench-B-cal",
+          "upstream": [
+            "lab-B-root"
+          ],
+          "channel": "bench",
+          "provenance": "sacrificial specimen B load cell"
+        },
+        "authority": "authority/bench_B",
+        "valid_from": 80,
+        "valid_until": 120
+      },
+      {
+        "instrument": {
+          "source": "pilot-trolley",
+          "sensor": "pilot-displacement-and-stiffness",
+          "calibration": "pilot-cal",
+          "upstream": [
+            "mobile-field-root"
+          ],
+          "channel": "target_pilot",
+          "provenance": "separate simulated field trolley"
+        },
+        "authority": "authority/pilot-trolley",
+        "valid_from": 80,
+        "valid_until": 120
+      }
+    ],
+    "receipts": [
+      {
+        "acquisition": "portable-d-capture",
+        "authority": "authority/portable_displacement",
+        "captured_at": 98,
+        "digest": "1e4f4f92c3ce967ce4ffd22be72b3c3a9ad5b5a7511fedb61176a275c65d07f5"
+      },
+      {
+        "acquisition": "portable-g-capture",
+        "authority": "authority/portable_gain",
+        "captured_at": 98,
+        "digest": "a946deb86740d33b15a12b76cf9f61806140bf5e3a298166a80967a640a6f544"
+      },
+      {
+        "acquisition": "bench-capture-0",
+        "authority": "authority/bench_A",
+        "captured_at": 98,
+        "digest": "521b0a0c40f8103e1b61895c9a5e124ad1dc33cb6897b4c7ca58f0405755b5b2"
+      },
+      {
+        "acquisition": "bench-capture-1",
+        "authority": "authority/bench_B",
+        "captured_at": 98,
+        "digest": "089d74d3c93db8e26c6cfd778f16e7f4b98185992bb197431bb8b8068525eca5"
+      },
+      {
+        "acquisition": "pilot-capture",
+        "authority": "authority/pilot-trolley",
+        "captured_at": 98,
+        "digest": "6cb6688ecd892648a72c7fbf5192d83ab099e670f20922625d35d72481d843e0"
+      }
+    ],
+    "now": 100,
+    "max_age": 10,
+    "revoked": [],
+    "blocked": [],
+    "withdrawn": []
+  }
+}

@@ -80,3 +80,21 @@ footer { color: var(--subtle); padding: 5px 0 24px; font-size: .86rem; }
   .two { grid-template-columns: 1fr; gap: 0; }
   .decision, .trace-header { flex-wrap: wrap; }
 }
+
+.header-link { color: #e8fbf3; margin-left: auto; font-size: .85rem; text-underline-offset: 3px; }
+.transfer { max-width: 900px; }
+.transfer-controls { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.transfer-controls label { display: grid; gap: 5px; flex: 1 1 230px; font-size: .82rem; font-weight: 650; }
+.transfer-status { margin-bottom: 13px; min-height: 1.45em; }
+.transfer-status[data-error=true] { color: #8b2926; }
+.investigation { padding-left: 28px; margin-top: 8px; }
+.investigation > li::marker { color: var(--accent); font-weight: 750; }
+.investigation h2 + p, .investigation details p { margin-top: 8px; }
+.transfer-evidence article { display: grid; gap: 4px; margin-top: 9px; padding: 9px 11px; border-left: 2px solid var(--line); background: var(--paper); overflow-wrap: anywhere; }
+.transfer-evidence article small { color: var(--subtle); }
+.transfer-evidence article details { margin-top: 2px; }
+.decision-comparison { margin: 12px 0; gap: 8px; }
+.decision-comparison > div { padding: 12px; border-radius: 7px; background: var(--paper); }
+.decision-comparison > div:last-child { background: var(--highlight); }
+.decision-comparison span { display: block; color: var(--subtle); font-size: .78rem; margin-bottom: 3px; }
+.investigation ul:empty { display: none; }

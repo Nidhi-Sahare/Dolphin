@@ -7,10 +7,12 @@ from pathlib import Path
 
 from causaltwin import DEFAULT_MODELS, DEFAULT_SETTINGS, SIGNALS, plan
 from causaltwin_cases import FIXTURES
+from causaltwin_replay import calculate_replay, scenarios
 
 ASSETS = Path(__file__).with_name("causaltwin_ui")
 PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
-         "/demo.js": ("demo.js", "text/javascript")}
+         "/demo.js": ("demo.js", "text/javascript"),
+         "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
 
 
 def calculate(request):
@@ -63,11 +65,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_bytes((ASSETS / file).read_bytes(), kind)
         elif self.path == "/api/scenarios":
             self.send_json({name: label for name, (label, _) in FIXTURES.items()})
+        elif self.path == "/api/transfer-scenarios":
+            self.send_json(scenarios())
         else:
             self.send_json({"error": "Unknown route"}, 404)
 
     def do_POST(self):
-        if self.path != "/api/decision":
+        calculate_request = {"/api/decision": calculate, "/api/transfer-replay": calculate_replay}.get(self.path)
+        if calculate_request is None:
             self.send_json({"error": "Unknown route"}, 404)
             return
         try:
@@ -76,7 +81,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("invalid request size")
             if self.headers.get_content_type() != "application/json":
                 raise ValueError("application/json required")
-            report = calculate(json.loads(self.rfile.read(length)))
+            report = calculate_request(json.loads(self.rfile.read(length)))
         except (ValueError, OverflowError) as exc:
             self.send_json({"error": str(exc)}, 400)
             return

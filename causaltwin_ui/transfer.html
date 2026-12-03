@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Replay a bridge intervention decision as target-asset evidence arrives.">
+  <title>Transfer decision replay · SwarmMind</title>
+  <link rel="stylesheet" href="/demo.css">
+  <script src="/transfer.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap"><strong>SwarmMind</strong><span>CausalTwin</span><a class="header-link" href="/">Bridge intervention lab</a></div>
+  </header>
+  <main class="wrap transfer">
+    <div class="intro">
+      <div><h1>Can the bench result travel?</h1>
+      <p>Follow a simulated bridge repair from provisional recommendation to a decision backed by target evidence.</p></div>
+    </div>
+    <div class="panel transfer-controls">
+      <label>Evidence replay<select id="transfer-scenario" disabled></select></label>
+      <button id="target-check" type="button" disabled>Run target-asset check</button>
+      <button id="transfer-reset" class="secondary" type="button" disabled>Reset replay</button>
+    </div>
+    <p id="transfer-status" class="muted transfer-status" role="status">Loading replay scenarios…</p>
+    <ol class="investigation" id="investigation" hidden>
+      <li class="panel">
+        <h2>Initial evidence</h2>
+        <p id="transfer-diagnosis"></p>
+        <div id="initial-evidence" class="transfer-evidence"></div>
+      </li>
+      <li class="panel">
+        <h2>Target-asset check</h2>
+        <p id="target-state"></p>
+        <div id="target-evidence" class="transfer-evidence"></div>
+      </li>
+      <li class="panel">
+        <h2>Reassessment</h2>
+        <p id="transfer-assessment"></p>
+        <ul id="transfer-reasons"></ul>
+        <details>
+          <summary>Transfer assumptions and model checks</summary>
+          <p id="transfer-assumptions"></p>
+          <ul id="transfer-compatibility"></ul>
+        </details>
+      </li>
+      <li class="panel">
+        <div class="trace-header">
+          <h2>Decision</h2>
+          <button id="transfer-download" class="secondary" type="button" disabled>Download replay record</button>
+        </div>
+        <div class="two decision-comparison">
+          <div><span>Provisional · bench evidence</span><h3 id="provisional-action"></h3></div>
+          <div><span id="verdict-caption">Current · before target check</span><h3 id="final-action"></h3></div>
+        </div>
+        <p id="decision-change"></p>
+        <p id="decision-cost" class="muted"></p>
+      </li>
+    </ol>
+    <footer>Staged synthetic evidence from a frozen evaluation. The planner uses a declared causal model for one bridge bay. The pilot cannot establish full-dose efficacy or authorize a physical intervention.</footer>
+  </main>
+</body>
+</html>

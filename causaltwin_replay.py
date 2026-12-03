@@ -1,0 +1,105 @@
+"""Read-only adapter from staged simulated observations to transfer decisions."""
+from dataclasses import asdict
+import json
+from pathlib import Path
+
+from causaltwin_boundary import Calibration, Receipt, TrustSnapshot, acquire_with_boundary
+from causaltwin_independent import Acquisition, BenchOutcome, BenchProtocol, Instrument, Offer, OperatingPoint
+from causaltwin_transfer import PilotProtocol, TargetPilot, acquire_transfer
+
+PANELS = json.loads(Path(__file__).with_name("transfer_replay_fixtures.json").read_text(encoding="utf-8"))
+PROTOCOL = BenchProtocol(("bench_A", "bench_B", "replicate-A"))
+PILOT = PilotProtocol("bay-1")
+POINT = OperatingPoint()
+ACTIONS = {"defer": "Defer", "structural_intervention": "Restore spring stiffness",
+           "sensor_correction": "Correct sensor gain"}
+
+
+def scenarios():
+    return {key: panel["label"] for key, panel in PANELS.items()}
+
+
+def instrument(row):
+    return Instrument(**{**row, "upstream": tuple(row["upstream"])})
+
+
+def observation(entry):
+    if entry is None:
+        return None
+    kind, data = entry
+    if kind == "Acquisition":
+        return Acquisition(**data)
+    constructor, point = {"BenchOutcome": (BenchOutcome, "operating_point"),
+                          "TargetPilot": (TargetPilot, "point")}[kind]
+    return constructor(**{**data, point: OperatingPoint(**data[point])})
+
+
+def calculate_replay(request):
+    if not isinstance(request, dict) or set(request) != {"scenario", "stage"}:
+        raise ValueError("scenario and stage are required")
+    name, stage = request["scenario"], request["stage"]
+    if not isinstance(name, str) or name not in PANELS:
+        raise ValueError("unknown replay scenario")
+    if stage not in ("initial", "target"):
+        raise ValueError("unknown replay stage")
+    panel = PANELS[name]
+    primary = tuple(Acquisition(**row) for row in panel["primary"])
+    pilot_source = next(row["source"] for row in panel["offers"] if row["key"] == "target_pilot")
+    pilot_entry = panel["replies"]["target_pilot"]
+    pilot_acquisition = pilot_entry[1]["acquisition"] if pilot_entry is not None else None
+
+    def context(include_target):
+        offers = tuple(Offer(**row) for row in panel["offers"]
+                       if include_target or row["key"] != "target_pilot")
+        instruments = tuple(instrument(row) for row in panel["instruments"]
+                            if include_target or row["source"] != pilot_source)
+        anchors = tuple(Calibration(**{**row, "instrument": instrument(row["instrument"])})
+                        for row in panel["calibration"]
+                        if include_target or row["instrument"]["source"] != pilot_source)
+        receipts = tuple(Receipt(**row) for row in panel["receipts"]
+                         if include_target or row["acquisition"] != pilot_acquisition)
+        snapshot = TrustSnapshot(anchors, receipts, panel["now"], panel["max_age"], frozenset(panel["revoked"]))
+        return instruments, dict(snapshot=snapshot, offers=offers, episode="episode", point=POINT,
+                                 compromised=panel["blocked"], revoked=panel["withdrawn"],
+                                 protocol=PROTOCOL, budget=1.25)
+
+    def reply(offer):
+        return observation(panel["replies"][offer.key])
+
+    initial_instruments, initial_context = context(False)
+    provisional = acquire_with_boundary(primary, initial_instruments, collect=reply, **initial_context)
+    current_instruments, current_context = context(stage == "target")
+    collected = {}
+
+    def collect(offer):
+        row = reply(offer)
+        collected[offer.key] = row
+        return row
+
+    result = acquire_transfer(primary, current_instruments, collect=collect, pilot_protocol=PILOT, **current_context)
+    transfer = result["transfer"]
+    option = provisional["analysis"]["alternatives"][provisional["decision"]]
+    pilot = collected.get("target_pilot")
+    pilot_provenance = None
+    if pilot is not None:
+        binding = next((item for item in current_context["snapshot"].calibrations
+                        if item.instrument.source == pilot.source), None)
+        receipts = [asdict(item) for item in current_context["snapshot"].receipts
+                    if item.acquisition == pilot.acquisition]
+        pilot_provenance = dict(instrument=asdict(binding.instrument) if binding else None, receipts=receipts)
+    return dict(
+        version=1, inputs=request, scenario=panel["label"],
+        initial=dict(decision=provisional["decision"], label=ACTIONS[provisional["decision"]],
+                     diagnosis=provisional["diagnosis"], posterior=provisional["posterior"],
+                     expected_loss=option["expected_loss_known_only"], acquisition_cost=provisional["acquisition_cost"],
+                     evidence=provisional["evidence"], independent_channels=provisional["independent_channels"],
+                     bench=provisional["qualification"]),
+        target=dict(offered=stage == "target", observation=asdict(pilot) if pilot is not None else None,
+                    provenance=pilot_provenance),
+        decision=dict(action=result["decision"], label=ACTIONS[result["decision"]],
+                      eligible=result["eligible"], reasons=result["reasons"], requests=result["requests"],
+                      acquisition_cost=result["acquisition_cost"]),
+        transfer=transfer, evidence=result["evidence"], trust_rejections=result["trust_rejections"],
+        purchases=result["purchases"],
+        assumptions=dict(operating_point=asdict(POINT), protocol=asdict(PROTOCOL), pilot=asdict(PILOT)),
+    )

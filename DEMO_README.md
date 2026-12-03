@@ -13,7 +13,19 @@ OPENBLAS_NUM_THREADS=1 python causaltwin_server.py
 
 Supply `--port` for a different port. The server binds to loopback. Four public scenarios load through the API. Unchecking a channel marks it unreliable for the new calculation. The interpretation, model preferences, probabilities, tables and replay all use server results. Download Trace saves the input controls, evidence ledger, posterior updates, per-model constraints, uncertainty and chosen action. Submit the saved `inputs` object to `POST /api/decision` to replay the same calculation. No synthetic agent traffic is displayed.
 
-## Live demo script
+## Transfer decision replay
+
+Open `http://127.0.0.1:8765/transfer` or select **Transfer decision replay** in the original page header.
+
+1. Start with **Consistent target response**. Read the structural diagnosis and compare the provisional stiffness repair with the current defer decision. The bench test supplies an efficacy estimate, while the target reading is still withheld.
+2. Select **Run target-asset check** to introduce the recorded 25% pilot. Inspect its displacement, stiffness, uncertainty and dependencies. The planner reassesses the same initial evidence plus the pilot and supports the repair under its declared protocol. The modeled full-dose efficacy hull is approximately 83–100%.
+3. Switch to **Bench and target disagreement**. This replay starts with the same initial evidence. The pilot's measured attainment conflicts with the bench efficacy estimate, so the planner defers.
+4. Switch to **Unresolved target response**. The target displacement reading is too imprecise to establish a positive reduction. The planner again defers. A compatible pilot would still leave full-dose extrapolation as an assumption.
+5. Use **Reset replay** to withhold the target evidence again. **Download replay record** saves the exact API record. Send its `inputs` object to `POST /api/transfer-replay` to reproduce it.
+
+These are fixed synthetic traces selected for demonstration. The matched-pilot and dose-dependence trials in the research archive can look identical to the consistent case despite differing full-dose outcomes. This interface demonstrates model-conditioned intervention choice and abstention on observable conflicts or insufficient evidence. The original bridge intervention lab remains available at `/`. [Implementation and API](LIVE_TRANSFER_REPLAY_REPORT.md) · [Transfer research](TRANSFER_VALIDATION_REPORT.md)
+
+## Original demo script
 
 1. Open **Sensor fault**. Point to the frequency, displacement reference and gain check. Compare the displayed frequency change with the zero clean-displacement change under gain correction.
 2. Switch to **Stiffness loss**. The decision favors restoring spring stiffness. Open **Compare by model** and show that both declared models predict improvement at the same 1,000 N load. Look at the different response estimates and the cost.
@@ -37,6 +49,7 @@ Use a fresh output directory for each run. Held-out runs require the committed p
 
 ```sh
 CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_browser_smoke.cjs http://127.0.0.1:8765
+CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_transfer_smoke.cjs http://127.0.0.1:8765
 ```
 
 [Model assumptions](MODEL_ASSUMPTIONS.md) · [Evaluation](EVALUATION_REPORT.md)
