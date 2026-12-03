@@ -307,12 +307,13 @@ function mount(root) {
   const expand = root.querySelector("[data-expand]");
   const outside = document.querySelectorAll(".site-header, .skip-link, .dossier");
   function setExpanded(expanded) {
+    if (!expand) return;
     root.classList.toggle("is-expanded",expanded);
     expand.setAttribute("aria-expanded",String(expanded));
     expand.textContent = expanded ? "Exit expanded view" : "Expand view";
     outside.forEach((item) => { item.inert = expanded; });
   }
-  expand.addEventListener("click", () => setExpanded(!root.classList.contains("is-expanded")));
+  expand?.addEventListener("click", () => setExpanded(!root.classList.contains("is-expanded")));
   for (const link of root.querySelectorAll(".dossier-link, .inspector-record")) {
     link.addEventListener("click", () => setExpanded(false));
   }
@@ -437,6 +438,7 @@ function mount(root) {
     picker.value = component?.id || "";
     marker.setAttribute("aria-pressed",String(component?.id === "bay"));
     inspector.hidden = !component;
+    inspector.toggleAttribute("data-bay-selected", component?.id === "bay");
     if (component) {
       details.open = true;
       showInspector();
@@ -468,7 +470,10 @@ function mount(root) {
     pickerMenu.open = false;
     pickerMenu.querySelector("summary").focus();
   });
-  marker.addEventListener("click", () => select(components.get("bay")));
+  function focusStudyBay() {
+    select(components.get("bay"));
+  }
+  marker.addEventListener("click", focusStudyBay);
   root.querySelector("[data-close]").addEventListener("click",closeInspector);
   root.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -482,7 +487,7 @@ function mount(root) {
   goal = view.slice();
   if (!draw) {
     placeholder.hidden = false;
-    return {updateBay};
+    return {updateBay, focusStudyBay};
   }
 
   canvas.addEventListener("webglcontextlost", (event) => {
@@ -602,7 +607,7 @@ function mount(root) {
     invalidate();
   }).observe(canvas);
   invalidate();
-  return {updateBay};
+  return {updateBay, focusStudyBay};
 }
 
 export function bayReadings(rows) {
@@ -627,3 +632,4 @@ export function bayReadings(rows) {
 
 const studio = mount(document.querySelector("[data-bridge]"));
 export const updateBay = (nodes, asset) => studio.updateBay(nodes, asset);
+export const focusStudyBay = () => studio.focusStudyBay();

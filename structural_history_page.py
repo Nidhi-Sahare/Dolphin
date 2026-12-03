@@ -2,6 +2,17 @@
 from html import escape
 
 
+DISCLOSURE = "Synthetic measurements · Illustrative geometry · Fixed causal model · Pilot evidence only."
+
+
+def _planner_reasons(result):
+    return result["transfer"]["reasons"] or result["decision"]["reasons"].get(result["decision"]["action"], [])
+
+
+def _reason_list(reasons):
+    return "<ul>" + "".join(f"<li>{escape(reason)}</li>" for reason in reasons) + "</ul>"
+
+
 def _decision(entry, current_id):
     result = entry["result"]
     decision = result["decision"]
@@ -14,9 +25,9 @@ def _decision(entry, current_id):
         change = ("<p>The planner changed its action.</p>" if explanation["action_changed"]
                   else "<p>The planner kept its previous action.</p>")
 
-    reasons = transfer["reasons"] or decision["reasons"].get(decision["action"], [])
+    reasons = _planner_reasons(result)
     if reasons:
-        assessment = "<ul>" + "".join(f"<li>{escape(reason)}</li>" for reason in reasons) + "</ul>"
+        assessment = _reason_list(reasons)
     elif transfer["status"] == "supported_under_protocol":
         assessment = "<p>Transfer supported under the declared protocol.</p>"
     else:
@@ -49,6 +60,131 @@ def _correction(entry):
       </article>"""
 
 
+def _pilot(entry):
+    return entry["result"]["target"]["observation"] if entry else None
+
+
+def _summary(history, message):
+    decisions = history["decisions"]
+    first = _pilot(decisions[0]) if decisions else None
+    latest = decisions[-1]["result"] if decisions else None
+    correction = history["corrections"][-1] if history["corrections"] else None
+    original_value = f'{first["after_mm"]:.6f} mm' if first else "Unavailable"
+    corrected_value = f'{correction["after_mm"]:.6f} mm' if correction else "No correction recorded"
+    uncertainty = f'± {first["displacement_error"]:.3f} mm per reading' if first else "Unavailable"
+    defer_reasons = _planner_reasons(latest) if latest and latest["decision"]["action"] == "defer" else []
+    deferral = f"<h3>Latest planner reasons for Defer</h3>{_reason_list(defer_reasons)}" if defer_reasons else ""
+    return f"""
+    <aside class="panel history-summary" aria-labelledby="history-status">
+      <h2 id="history-status">What changed?</h2>
+      <p class="history-disclosure">{DISCLOSURE}</p>
+      <dl class="inspector-readings">
+        <div><dt>Original after-pilot displacement</dt><dd>{original_value}</dd></div>
+        <div><dt>Corrected after-pilot displacement</dt><dd>{corrected_value}</dd></div>
+        <div><dt>Measurement uncertainty</dt><dd>{uncertainty}</dd></div>
+      </dl>
+      <p role="status">{message}</p>
+      {deferral}
+    </aside>"""
+
+
+def _decision_snapshot(entry):
+    result = entry["result"]
+    pilot = _pilot(entry)
+    action = escape(result["decision"]["label"])
+    evidence = "<p>Target pilot evidence is unavailable at this stage.</p>"
+    if pilot:
+        evidence = f"""
+        <p>Before pilot: <strong>{pilot["before_mm"]:.6f} mm</strong></p>
+        <p>After pilot: <strong>{pilot["after_mm"]:.6f} mm</strong></p>
+        <p>Measurement uncertainty: ± {pilot["displacement_error"]:.3f} mm per reading</p>
+        <p>Acquisition <code>{escape(pilot["acquisition"])}</code></p>"""
+    reasons = _planner_reasons(result)
+    assessment = _reason_list(reasons) if reasons else ""
+    if result["transfer"]["status"] == "supported_under_protocol":
+        assessment += "<p>Transfer supported under the declared protocol.</p>"
+    return f"""<h3>Recorded target evidence</h3>{evidence}
+        <h3>Recorded planner decision</h3><p><strong>{action}</strong></p>{assessment}"""
+
+
+def _correction_snapshot(entry, previous):
+    pilot = _pilot(previous)
+    uncertainty = f'<p>Measurement uncertainty: ± {pilot["displacement_error"]:.3f} mm per reading</p>' if pilot else ""
+    prior = ""
+    if previous:
+        label = escape(previous["result"]["decision"]["label"])
+        prior = f"<p>Previously published decision: <strong>{label}</strong></p>"
+    return f"""
+        <h3>Corrected target observation</h3>
+        <p>After-pilot displacement: <strong>{entry["previous_after_mm"]:.6f} mm
+          → {entry["after_mm"]:.6f} mm</strong></p>
+        {uncertainty}
+        <p>Correction reason: {escape(entry["reason"])}</p>
+        <p>Acquisition <code>{escape(entry["acquisition"])}</code></p>
+        <h3>Planner decision at this stage</h3>
+        <p>Reassessment required after this correction.</p>{prior}"""
+
+
+def _viewer(stages):
+    choices = "".join(
+        f'<button type="button" data-history-stage="{key}" aria-pressed="false">{label}</button>'
+        for key, label, _, _ in stages
+    )
+    snapshots = "".join(
+        f'<template id="{key}" data-asset="{escape(asset)}">{body}</template>'
+        for key, _, asset, body in stages
+    )
+    return f"""
+    <div class="history-viewer" hidden>
+      <div class="history-stages" role="group" aria-label="Select a recorded stage" hidden>{choices}</div>
+      <section class="studio history-studio" id="studio" data-bridge aria-labelledby="history-scene-title">
+        <figure class="bridge-figure">
+          <div class="drawing">
+            <canvas tabindex="0" aria-label="Illustrative steel truss bridge" aria-describedby="history-camera-help"></canvas>
+            <p class="drawing-fallback" hidden>Scene unavailable. Recorded evidence remains in the inspector and timeline.</p>
+            <button type="button" class="bay-marker" data-bay-marker aria-controls="component-inspector"
+                    aria-pressed="false" hidden>Study bay</button>
+          </div>
+          <div class="studio-toolbar"><h2 id="history-scene-title">Study bay</h2></div>
+          <div class="scene-tools">
+            <div class="camera-tools" data-camera-tools hidden>
+              <button type="button" data-mode="orbit" aria-pressed="true">Orbit</button>
+              <button type="button" data-mode="pan" aria-pressed="false">Pan</button>
+              <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+              <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" data-reset>Reset camera</button>
+            </div>
+            <div class="view-tools">
+              <details class="component-menu">
+                <summary>Components</summary>
+                <label for="history-component">Inspect an object</label>
+                <select id="history-component" data-picker aria-controls="component-inspector">
+                  <option value="">Select a component</option>
+                </select>
+              </details>
+            </div>
+          </div>
+          <figcaption><span>Representative geometry</span>
+            <span id="history-camera-help">Drag to orbit · Shift-drag to pan · Scroll to zoom</span>
+          </figcaption>
+        </figure>
+        <aside class="inspector" id="component-inspector" aria-labelledby="component-title" hidden>
+          <header class="inspector-header">
+            <div><p class="eyebrow" data-component-id></p><h2 id="component-title"></h2></div>
+            <button class="inspector-close" data-close type="button" aria-label="Close inspector">×</button>
+          </header>
+          <p class="inspector-stage" data-selected-stage aria-live="polite"></p>
+          <details class="inspector-details" open>
+            <summary>Component details</summary>
+            <div class="inspector-content" data-inspector-content></div>
+          </details>
+          <a class="inspector-record" href="#history-timeline">Open full record <span aria-hidden="true">↓</span></a>
+        </aside>
+      </section>
+      {snapshots}
+    </div>"""
+
+
 def render_history(history):
     case = history["case"]
     pending = history["status"] == "pending_reassessment"
@@ -63,12 +199,23 @@ def render_history(history):
 
     corrections = {item["revision"]: item for item in history["corrections"]}
     decisions = {item["revision"]: item for item in history["decisions"]}
-    events = []
+    events, stages = [], []
+    previous = None
     for revision in sorted(corrections.keys() | decisions.keys()):
         if revision in corrections:
-            events.append(_correction(corrections[revision]))
+            correction = corrections[revision]
+            events.append(_correction(correction))
+            pilot = _pilot(previous)
+            stages.append((f"correction-{revision}", f"Correction · R{revision}",
+                           pilot["asset"] if pilot else "", _correction_snapshot(correction, previous)))
         if revision in decisions:
-            events.append(_decision(decisions[revision], case["current_decision"]))
+            entry = decisions[revision]
+            events.append(_decision(entry, case["current_decision"]))
+            label = "Original decision" if entry["predecessor"] is None else "Successor decision"
+            asset = entry["result"]["assumptions"]["pilot"]["asset"]
+            stages.append((f"decision-{revision}", f"{label} · R{revision}", asset, _decision_snapshot(entry)))
+            previous = entry
+    viewer = _viewer(stages) if stages else ""
     timeline = "".join(events) if events else "<p>No decision has been published yet.</p>"
     return _page(f"""
     <header class="workspace-header">
@@ -76,14 +223,14 @@ def render_history(history):
       <h1>Decision history</h1>
       <p>Case <code>{escape(case["name"])}</code></p>
     </header>
-    <section class="panel" aria-labelledby="history-status">
-      <h2 id="history-status">Case status</h2>
-      <p role="status">{message}</p>
-    </section>
-    <section aria-labelledby="history-timeline">
+    <div class="history-workspace">
+      {_summary(history, message)}
+      {viewer}
+    </div>
+    <section class="history-ledger" aria-labelledby="history-timeline">
       <h2 id="history-timeline">Evidence and decisions</h2>
       {timeline}
-    </section>""")
+    </section>""", viewer=bool(stages))
 
 
 def render_history_entry():
@@ -99,7 +246,8 @@ def render_history_entry():
     </form>""")
 
 
-def _page(content):
+def _page(content, *, viewer=False):
+    scene_script = '<script src="/history-viewer.js" type="module"></script>' if viewer else ""
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -107,6 +255,7 @@ def _page(content):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Decision history · SwarmMind</title>
   <link rel="stylesheet" href="/demo.css">
+  {scene_script}
 </head>
 <body>
   <header class="site-header"><div class="masthead">

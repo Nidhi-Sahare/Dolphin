@@ -83,6 +83,9 @@ def test_history_shows_original_correction_and_successor_without_running_work(ev
         assert "Restore spring stiffness" in original
         assert "Transfer supported under the declared protocol" in original
         assert "Corrected target observation" not in original
+        assert "What changed?" in original
+        assert "Synthetic measurements · Illustrative geometry · Fixed causal model · Pilot evidence only." in original
+        assert 'data-history-stage="decision-1"' in original
 
         correct_displacement(evidence_store, "bay-a", .88, "Bench note <corrected>")
         before = evidence_store.history("bay-a")
@@ -102,6 +105,9 @@ def test_history_shows_original_correction_and_successor_without_running_work(ev
         assert "<strong>Defer</strong>" not in pending
         assert "Corrected target observation" in pending and "0.880000 mm" in pending
         assert "Bench note &lt;corrected&gt;" in pending
+        assert 'data-history-stage="correction-2"' in pending
+        assert 'data-history-stage="decision-2"' not in pending
+        assert "± 0.004 mm per reading" in pending
 
         assert reassess(evidence_store, "bay-a") == "published"
         updated, _ = fetch(base, PATH)
@@ -111,6 +117,7 @@ def test_history_shows_original_correction_and_successor_without_running_work(ev
         assert "<strong>Defer</strong>" in updated
         assert "measured target response conflicts with mechanical models" in updated
         assert "The planner changed its action" in updated
+        assert 'data-history-stage="decision-2"' in updated
 
 
 def test_history_keeps_prior_action_visible_when_worker_fails(evidence_store, monkeypatch):

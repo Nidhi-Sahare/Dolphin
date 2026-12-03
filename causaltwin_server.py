@@ -17,6 +17,7 @@ ASSETS = Path(__file__).with_name("causaltwin_ui")
 PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
+         "/history-viewer.js": ("history-viewer.js", "text/javascript"),
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
 HISTORY_NAVIGATION = b'<a href="/decision-history/open">Decision history</a>'
 
