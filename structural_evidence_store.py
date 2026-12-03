@@ -41,6 +41,10 @@ def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+class UnknownCase(ValueError):
+    """The requested case is absent from the configured store."""
+
+
 class StructuralEvidenceStore:
     def __init__(self, path, *, create=False):
         self.path = Path(path).resolve()
@@ -80,7 +84,7 @@ class StructuralEvidenceStore:
     def _case(db, name):
         row = db.execute("SELECT * FROM cases WHERE name = ?", (name,)).fetchone()
         if row is None:
-            raise ValueError(f"unknown case: {name}")
+            raise UnknownCase(f"unknown case: {name}")
         return row
 
     def add_case(self, name, scope, stage, template, configuration, observations):
@@ -184,5 +188,20 @@ class StructuralEvidenceStore:
                        for row in rows]
             job = db.execute("SELECT * FROM jobs WHERE case_name = ? AND revision = ?",
                              (name, case["desired_revision"])).fetchone()
+            corrections = []
+            if case["stage"] == "target":
+                pilot_versions = db.execute("""SELECT id, revision, reason, payload FROM evidence_versions
+                                               WHERE scope = ? AND slot = ? AND revision <= ?
+                                               ORDER BY revision""", (case["scope"], TARGET, case["desired_revision"]))
+                previous = None
+                for version in pilot_versions:
+                    pilot = json.loads(version["payload"])["reading"][1]
+                    if previous is not None:
+                        corrections.append(dict(
+                            evidence_id=version["id"], revision=version["revision"], reason=version["reason"],
+                            acquisition=pilot["acquisition"], previous_evidence_id=previous["id"],
+                            previous_after_mm=previous["after_mm"], after_mm=pilot["after_mm"],
+                        ))
+                    previous = dict(id=version["id"], after_mm=pilot["after_mm"])
             return dict(case=dict(case), status="pending_reassessment" if job["status"] == "pending" else "current",
-                        job=dict(job), decisions=history)
+                        job=dict(job), decisions=history, corrections=corrections)
