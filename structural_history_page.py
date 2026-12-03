@@ -70,6 +70,36 @@ def render_history(history):
         if revision in decisions:
             events.append(_decision(decisions[revision], case["current_decision"]))
     timeline = "".join(events) if events else "<p>No decision has been published yet.</p>"
+    return _page(f"""
+    <header class="workspace-header">
+      <p class="eyebrow">Synthetic transfer case</p>
+      <h1>Decision history</h1>
+      <p>Case <code>{escape(case["name"])}</code></p>
+    </header>
+    <section class="panel" aria-labelledby="history-status">
+      <h2 id="history-status">Case status</h2>
+      <p role="status">{message}</p>
+    </section>
+    <section aria-labelledby="history-timeline">
+      <h2 id="history-timeline">Evidence and decisions</h2>
+      {timeline}
+    </section>""")
+
+
+def render_history_entry():
+    return _page("""
+    <header class="workspace-header">
+      <h1>Decision history</h1>
+      <p>Open a synthetic case saved by the structural transfer CLI.</p>
+    </header>
+    <form class="panel history-entry" method="get" action="/decision-history">
+      <label for="case">Case name</label>
+      <input id="case" name="case" type="text" placeholder="bay-a" required>
+      <button type="submit">Open history</button>
+    </form>""")
+
+
+def _page(content):
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -83,20 +113,7 @@ def render_history(history):
     <a class="wordmark" href="/">SwarmMind</a>
     <nav aria-label="Main navigation"><a href="/transfer">Transfer investigation</a></nav>
   </div></header>
-  <main class="wrap" id="main">
-    <header class="workspace-header">
-      <p class="eyebrow">Synthetic transfer case</p>
-      <h1>Decision history</h1>
-      <p>Case <code>{escape(case["name"])}</code></p>
-    </header>
-    <section class="panel" aria-labelledby="history-status">
-      <h2 id="history-status">Case status</h2>
-      <p role="status">{message}</p>
-    </section>
-    <section aria-labelledby="history-timeline">
-      <h2 id="history-timeline">Evidence and decisions</h2>
-      {timeline}
-    </section>
+  <main class="wrap" id="main">{content}
   </main>
 </body>
 </html>

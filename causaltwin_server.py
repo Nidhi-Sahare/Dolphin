@@ -11,12 +11,14 @@ from causaltwin import DEFAULT_MODELS, DEFAULT_SETTINGS, SIGNALS, plan
 from causaltwin_cases import FIXTURES
 from causaltwin_replay import calculate_replay, scenarios
 from structural_evidence_store import StructuralEvidenceStore, UnknownCase
-from structural_history_page import render_history
+from structural_history_page import render_history, render_history_entry
 
 ASSETS = Path(__file__).with_name("causaltwin_ui")
 PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
+         "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
+HISTORY_NAVIGATION = b'<a href="/decision-history/open">Decision history</a>'
 
 
 def calculate(request):
@@ -66,11 +68,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in PAGES:
             file, kind = PAGES[self.path]
-            self.send_bytes((ASSETS / file).read_bytes(), kind)
+            content = (ASSETS / file).read_bytes()
+            if kind == "text/html" and getattr(self.server, "history_store", None) is not None:
+                content = content.replace(b"<!-- history-navigation -->", HISTORY_NAVIGATION)
+            self.send_bytes(content, kind)
         elif self.path == "/api/scenarios":
             self.send_json({name: label for name, (label, _) in FIXTURES.items()})
         elif self.path == "/api/transfer-scenarios":
             self.send_json(scenarios())
+        elif self.path == "/decision-history/open" and getattr(self.server, "history_store", None) is not None:
+            self.send_bytes(render_history_entry().encode("utf-8"), "text/html")
         elif self.path.partition("?")[0] == "/decision-history":
             self.send_history()
         else:

@@ -6,37 +6,92 @@
   <meta name="description" content="Replay a bridge intervention decision as target-asset evidence arrives.">
   <title>Transfer decision replay · SwarmMind</title>
   <link rel="stylesheet" href="/demo.css">
-  <script src="/transfer.js" defer></script>
+  <script src="/transfer.js" type="module"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap"><strong>SwarmMind</strong><span>CausalTwin</span><a class="header-link" href="/">Bridge intervention lab</a></div>
+    <div class="masthead">
+      <a class="wordmark" href="/" aria-label="SwarmMind home"><span class="mark" aria-hidden="true"></span>SwarmMind <span class="brand-context">Structural Studio</span></a>
+      <nav aria-label="Main navigation">
+        <a href="/">Structural investigation</a>
+        <a href="/transfer" aria-current="page">Transfer investigation</a>
+        <!-- history-navigation -->
+      </nav>
+      <span class="mast-label">SpectoV 2026 / AI track</span>
+    </div>
   </header>
-  <main class="wrap transfer">
-    <div class="intro">
-      <div><h1>Can the bench result travel?</h1>
-      <p>Follow a simulated bridge repair from provisional recommendation to a decision backed by target evidence.</p></div>
-    </div>
-    <div class="panel transfer-controls">
-      <label>Evidence replay<select id="transfer-scenario" disabled></select></label>
-      <button id="target-check" type="button" disabled>Run target-asset check</button>
-      <button id="transfer-reset" class="secondary" type="button" disabled>Reset replay</button>
-    </div>
-    <p id="transfer-status" class="muted transfer-status" role="status">Loading replay scenarios…</p>
+  <main id="main">
+    <section class="studio" id="studio" data-bridge aria-labelledby="studio-title">
+      <figure class="bridge-figure">
+        <div class="drawing">
+          <canvas tabindex="0" aria-label="Interactive representative steel truss bridge" aria-describedby="camera-help"></canvas>
+          <p class="drawing-fallback" hidden>3D view unavailable. Use the component menu to open the inspector.</p>
+          <button type="button" class="bay-marker" data-bay-marker aria-controls="component-inspector" aria-pressed="false" hidden>Study bay</button>
+        </div>
+        <div class="studio-toolbar">
+          <h1 id="studio-title">Transfer investigation</h1>
+          <div class="studio-controls transfer-tools">
+            <label class="scene-scenario">Replay <select id="transfer-scenario" disabled></select></label>
+            <div class="replay-buttons">
+              <button id="target-check" type="button" disabled>Reveal target check</button>
+              <button id="transfer-reset" type="button" disabled>Reset replay</button>
+            </div>
+          </div>
+          <a class="dossier-link" href="#replay-record">Replay record <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="status-line"><p id="transfer-status" class="transfer-status" role="status">Loading replay scenarios…</p><button id="transfer-retry" class="secondary" type="button" hidden>Retry</button></div>
+        <div class="scene-tools">
+          <div class="camera-tools" data-camera-tools hidden>
+            <button type="button" data-mode="orbit" aria-pressed="true">Orbit</button>
+            <button type="button" data-mode="pan" aria-pressed="false">Pan</button>
+            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+            <button type="button" data-reset>Reset camera</button>
+          </div>
+          <div class="view-tools">
+            <button type="button" data-expand aria-expanded="false" aria-controls="studio">Expand view</button>
+            <details class="component-menu"><summary>Components</summary><label for="component-select">Inspect an object</label><select id="component-select" data-picker aria-controls="component-inspector"><option value="">Select a component</option></select></details>
+          </div>
+        </div>
+        <figcaption><span>Representative geometry</span><span id="camera-help">Drag to orbit · Shift-drag to pan · Scroll to zoom</span></figcaption>
+      </figure>
+      <aside class="inspector" id="component-inspector" aria-labelledby="component-title" hidden>
+        <header class="inspector-header">
+          <div><p class="eyebrow" data-component-id></p><h2 id="component-title"></h2></div>
+          <button class="inspector-close" type="button" data-close aria-label="Close inspector">×</button>
+        </header>
+        <details class="inspector-details" open>
+          <summary>Component details</summary>
+          <div class="inspector-content" data-inspector-content></div>
+        </details>
+        <a class="inspector-record" href="#replay-record">Open full record <span aria-hidden="true">↓</span></a>
+      </aside>
+    </section>
+    <div class="wrap dossier" id="replay-record">
+      <section class="workspace-header" aria-labelledby="replay-title">
+        <a class="record-return" href="#studio"><span aria-hidden="true">↑</span> Back to bridge</a>
+        <h2 id="replay-title">Transfer record</h2>
+        <p>Review the bench evidence, target observations, and planner decision.</p>
+      </section>
     <ol class="investigation" id="investigation" hidden>
       <li class="panel">
-        <h2>Initial evidence</h2>
+        <p class="eyebrow">01 / Laboratory</p>
+        <h2>Bench evidence</h2><div id="bench-bound" class="finding"></div>
         <p id="transfer-diagnosis"></p>
-        <div id="initial-evidence" class="transfer-evidence"></div>
+        <details><summary>Explore initial evidence and provenance</summary><div id="initial-evidence" class="transfer-evidence"></div></details>
       </li>
       <li class="panel">
-        <h2>Target-asset check</h2>
+        <p class="eyebrow">02 / Target bay</p>
+        <h2>Target check</h2>
         <p id="target-state"></p>
         <div id="target-evidence" class="transfer-evidence"></div>
       </li>
       <li class="panel">
-        <h2>Reassessment</h2>
+        <p class="eyebrow">03 / Agreement</p>
+        <h2>Transfer assessment</h2>
         <p id="transfer-assessment"></p>
+        <div id="target-comparison"></div>
         <ul id="transfer-reasons"></ul>
         <details>
           <summary>Transfer assumptions and model checks</summary>
@@ -46,18 +101,21 @@
       </li>
       <li class="panel">
         <div class="trace-header">
-          <h2>Decision</h2>
+          <div><p class="eyebrow" id="transfer-outcome">04 / Decision</p><h2>Planner decision</h2></div>
           <button id="transfer-download" class="secondary" type="button" disabled>Download replay record</button>
         </div>
         <div class="two decision-comparison">
-          <div><span>Provisional · bench evidence</span><h3 id="provisional-action"></h3></div>
+          <div><span>Provisional · before the transfer check</span><h3 id="provisional-action"></h3></div>
           <div><span id="verdict-caption">Current · before target check</span><h3 id="final-action"></h3></div>
         </div>
         <p id="decision-change"></p>
+        <ul id="decision-reasons"></ul>
+        <ul id="decision-requests"></ul>
         <p id="decision-cost" class="muted"></p>
       </li>
     </ol>
-    <footer>Staged synthetic evidence from a frozen evaluation. The planner uses a declared causal model for one bridge bay. The pilot cannot establish full-dose efficacy or authorize a physical intervention.</footer>
+    <footer><strong>SwarmMind</strong><p>Staged synthetic observations from a frozen evaluation. The transfer result depends on the declared model and pilot protocol. A compatible partial-dose pilot leaves the full-dose response uncertain.</p></footer>
+    </div>
   </main>
 </body>
 </html>

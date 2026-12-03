@@ -1,0 +1,629 @@
+// Representative geometry in arbitrary scene units. The planner does not supply a mesh.
+const studyBay = {id: "bay", type: "Investigation bay", group: "Study area"};
+const descriptions = {
+  "Deck section": "A section of the representative roadway deck.",
+  "Lower chord segment": "A longitudinal member along the base of the truss.",
+  "Upper chord segment": "A longitudinal member along the top of the truss.",
+  "Diagonal truss member": "A diagonal member within the truss.",
+  "Guardrail section": "A representative rail and post assembly along the deck edge.",
+  "Overhead cross-brace": "A diagonal brace across the top of the span.",
+  "Floor beam": "A transverse beam below the roadway deck.",
+  "Transverse strut": "A cross-member joining the two truss planes.",
+  "Vertical truss member": "A vertical member between truss chords.",
+  "Gusset plate assembly": "A representative connection plate and fastener assembly.",
+  "Concrete abutment": "A support assembly at the end of the span.",
+  "Concrete pier assembly": "An intermediate support below the span.",
+  Bearing: "An interface between the deck structure and a pier.",
+};
+const bayAnchor = [-6, 6.3, 0];
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const sub = (a, b) => a.map((v, i) => v - b[i]);
+const scale = (a, k) => a.map((v) => v * k);
+const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+const unit = (v) => scale(v, 1 / Math.hypot(...v));
+const mix = (a, b, t) => a.map((v, i) => v + t * (b[i] - v));
+const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const colors = {
+  steel: [.53, .59, .57], gusset: [.39, .44, .43], concrete: [.70, .67, .59],
+  joint: [.49, .47, .42], road: [.31, .33, .32], paint: [.77, .72, .55],
+  rail: [.58, .60, .53], ground: [.217, .25, .25], grid: [.255, .29, .287],
+  guide: [.295, .33, .32], shadow: [.13, .16, .16],
+};
+const light = unit([-4, 8, 5]);
+const degrees = Math.PI / 180;
+const focal = 1 / Math.tan(21 * degrees);
+
+function bridgeGeometry() {
+  const faces = [];
+  const components = new Map([[studyBay.id, {...studyBay, index: 1, points: []}]]);
+  function part(id, type, group) {
+    const component = {id, type, group, index: components.size + 1, points: []};
+    components.set(id, component);
+    return component;
+  }
+  function box(center, axes, sizes, material, component = null, bay = false) {
+    const color = colors[material];
+    for (const [i, j, k] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
+      for (const sign of [-1, 1]) {
+        const normal = scale(axes[i], sign);
+        const origin = add(center, scale(normal, sizes[i] / 2));
+        const u = scale(axes[j], sizes[j] / 2);
+        const v = scale(axes[k], sizes[k] / 2);
+        const points = [sub(sub(origin, u), v), add(sub(origin, v), u), add(add(origin, u), v), add(sub(origin, u), v)];
+        if (sign < 0) points.reverse();
+        faces.push({points, normal, color, material, component, bay});
+        component?.points.push(...points);
+        if (bay) components.get("bay").points.push(...points);
+      }
+    }
+  }
+  function block(center, sizes, material, component, bay) {
+    box(center, [[1,0,0], [0,1,0], [0,0,1]], sizes, material, component, bay);
+  }
+  function beam(a, b, width, depth, material, component, bay = false) {
+    const axis = unit(sub(b, a));
+    const reference = Math.abs(axis[2]) > .95 ? [0, 1, 0] : [0, 0, 1];
+    const side = unit(cross(axis, reference));
+    box(mix(a, b, .5), [axis, side, cross(axis, side)], [Math.hypot(...sub(b, a)), width, depth],
+      material, component, bay);
+  }
+
+  block([0,-.10,0], [80,.16,80], "ground");
+  for (let n = -32; n <= 32; n += 2) {
+    const material = n % 8 === 0 ? "guide" : "grid";
+    block([n,-.012,0], [.018,.008,64], material);
+    block([0,-.011,n], [64,.008,.018], material);
+  }
+
+  const stations = [-12, -8, -4, 0, 4, 8, 12];
+  const height = 3.8;
+  const roof = 7.4;
+  const halfWidth = 2.35;
+  const ordinal = (i) => String(i + 1).padStart(2, "0");
+  for (let i = 0; i < stations.length - 1; i++) {
+    const x = stations[i];
+    const end = stations[i + 1];
+    const bay = i === 1;
+    const station = ordinal(i);
+    const deck = part("DK-" + station, "Deck section", "Deck and railings");
+    block([(x+end)/2,3.67,0], [3.98,.33,5.05], "concrete", deck, bay);
+    block([(x+end)/2,3.855,0], [3.98,.07,4.62], "road", deck, bay);
+    for (const offset of [1, 3]) block([x+offset,3.895,0], [.72,.008,.045], "paint", deck, bay);
+    for (const [side, sideID] of [[-1, "A"], [1, "B"]]) {
+      const z = side * halfWidth;
+      const suffix = sideID + "-" + station;
+      const lower = part("LC-" + suffix, "Lower chord segment", "Truss members");
+      beam([x,height,z], [end,height,z], .37,.29,"steel",lower,bay);
+      if (i > 0 && i < 5) {
+        const upper = part("UC-" + suffix, "Upper chord segment", "Truss members");
+        beam([x,roof,z], [end,roof,z], .34,.28,"steel",upper,bay);
+      }
+      const diagonal = i < 3 ? [[x,height,z], [end,roof,z]] : [[x,roof,z], [end,height,z]];
+      beam(...diagonal,.23,.23,"steel",part("DG-" + suffix, "Diagonal truss member", "Truss members"),bay);
+      const rail = part("RL-" + suffix, "Guardrail section", "Deck and railings");
+      block([(x+end)/2,4.51,side*2.49], [4,.08,.095], "rail", rail, bay);
+      for (const offset of [.25, 1.55, 2.85]) block([x+offset,4.17,side*2.49], [.07,.71,.07], "rail", rail, bay);
+    }
+    if (i > 0 && i < 5) {
+      const braceA = part("CB-A-" + station, "Overhead cross-brace", "Truss members");
+      const braceB = part("CB-B-" + station, "Overhead cross-brace", "Truss members");
+      beam([x,roof,-halfWidth], [end,roof,halfWidth], .10,.12,"gusset",braceA,bay);
+      beam([x,roof,halfWidth], [end,roof,-halfWidth], .10,.12,"gusset",braceB,bay);
+    }
+  }
+  stations.forEach((x, i) => {
+    const bay = i === 1 || i === 2;
+    const station = ordinal(i);
+    block([x,3.45,0], [.28,.35,5.14], "gusset", part("FB-" + station, "Floor beam", "Deck and railings"), bay);
+    if (i === 0 || i === stations.length - 1) return;
+    const strut = part("TS-" + station, "Transverse strut", "Truss members");
+    beam([x,roof,-halfWidth], [x,roof,halfWidth], .22,.22,"steel",strut,bay);
+    for (const [z, sideID] of [[-halfWidth, "A"], [halfWidth, "B"]]) {
+      const suffix = sideID + "-" + station;
+      const vertical = part("VM-" + suffix, "Vertical truss member", "Truss members");
+      beam([x,height,z], [x,roof,z], .22,.25,"steel",vertical,bay);
+      for (const [y, joint] of [[height, "L"], [roof, "U"]]) {
+        const gusset = part("GP-" + joint + "-" + suffix, "Gusset plate assembly", "Connections");
+        block([x,y,z], [.50,.43,.32], "gusset", gusset, bay);
+        for (const dx of [-.13,.13]) block([x+dx,y,z + Math.sign(z)*.175], [.055,.055,.045], "rail", gusset, bay);
+      }
+    }
+  });
+  for (const [x, id] of [[-12, "AB-01"], [12, "AB-02"]]) {
+    const abutment = part(id, "Concrete abutment", "Supports");
+    block([x, .2, 0], [2.8,.40,6.1], "joint", abutment);
+    block([x, 1.66, 0], [1.8,2.86,5.45], "concrete", abutment);
+    block([x, 3.18, 0], [2.15,.35,5.7], "concrete", abutment);
+  }
+  for (const [x, id] of [[-4, "PR-01"], [4, "PR-02"]]) {
+    const pier = part(id, "Concrete pier assembly", "Supports");
+    block([x,.17,0], [2.25,.34,5.30], "joint", pier);
+    for (const z of [-1.68,1.68]) block([x,1.63,z], [1.10,2.92,1.04], "concrete", pier);
+    block([x,3.12,0], [1.30,.44,5.20], "concrete", pier);
+    for (const [z, side] of [[-1.9,"A"], [1.9,"B"]]) {
+      block([x,3.39,z], [.50,.18,.55], "gusset", part("BR-" + id + "-" + side, "Bearing", "Supports"));
+    }
+  }
+
+  const shadow = faces.filter(({component, normal}) => component && normal[1] > -.7).map(({points}) => ({
+    points: points.map(([x,y,z]) => [x - y*light[0]/light[1], .002, z - y*light[2]/light[1]]),
+    normal: [0,1,0], color: colors.shadow, material: "shadow", component: "", bay: false,
+  }));
+  const ground = faces.filter(({component}) => !component);
+  const structure = faces.filter(({component}) => component);
+  return {ground: [...ground, ...shadow], structure, components, points: structure.flatMap((face) => face.points)};
+}
+
+function cameraBasis(view, aspect) {
+  const [angle, pitch, distance, ...target] = view;
+  const eye = add(target, [Math.sin(angle)*Math.cos(pitch)*distance, Math.sin(pitch)*distance, Math.cos(angle)*Math.cos(pitch)*distance]);
+  const forward = unit(sub(target, eye));
+  const right = unit(cross(forward, [0,1,0]));
+  return {eye, forward, right, up: cross(right, forward), aspect};
+}
+
+function createWebGL(canvas, geometry) {
+  const gl = canvas.getContext("webgl", {antialias: true, alpha: false});
+  if (!gl) return null;
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    return shader;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, compile(gl.VERTEX_SHADER, `
+    attribute vec3 position, normal, color;
+    attribute float component, bay, unlit;
+    uniform vec3 eye, forward, right, up, lightDirection;
+    uniform float aspect, focal, selection;
+    varying vec3 shade;
+    void main() {
+      vec3 relative = position - eye;
+      float z = dot(relative, forward);
+      gl_Position = vec4(dot(relative,right)*focal/aspect, dot(relative,up)*focal, 1.0126*z - 1.0063, z);
+      bool selected = selection == 1.0 ? bay > 0.5 : selection > 1.0 && component == selection;
+      vec3 base = selected ? vec3(.85,.48,.29) : color;
+      float diffuse = .56 + .47*max(0.0, dot(normal,lightDirection));
+      vec3 reflected = reflect(-lightDirection,normal);
+      float specular = .10*pow(max(0.0,dot(reflected,normalize(-relative))),18.0);
+      vec3 lit = base * diffuse + specular;
+      if (selection > 0.0 && component > 0.0 && !selected) lit = mix(lit, vec3(.22,.25,.25), .23);
+      shade = mix(lit, color, unlit);
+    }`));
+  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    varying vec3 shade;
+    void main() { gl_FragColor = vec4(shade,1.0); }`));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const data = [];
+  for (const face of [...geometry.ground, ...geometry.structure]) {
+    for (const corner of [0,1,2,0,2,3]) {
+      data.push(...face.points[corner], ...face.normal, ...face.color, face.component?.index || 0,
+        Number(face.bay), Number(!face.component));
+    }
+  }
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+  let offset = 0;
+  for (const [name, size] of [["position",3],["normal",3],["color",3],["component",1],["bay",1],["unlit",1]]) {
+    const index = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(index);
+    gl.vertexAttribPointer(index, size, gl.FLOAT, false, 48, offset * 4);
+    offset += size;
+  }
+  const uniforms = Object.fromEntries(["eye","forward","right","up","aspect","focal","selection","lightDirection"]
+    .map((name) => [name, gl.getUniformLocation(program,name)]));
+  gl.uniform3fv(uniforms.lightDirection, light);
+  gl.uniform1f(uniforms.focal, focal);
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(.217,.25,.25,1);
+  return (camera, selected) => {
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    for (const name of ["eye","forward","right","up"]) gl.uniform3fv(uniforms[name],camera[name]);
+    gl.uniform1f(uniforms.aspect,camera.aspect);
+    gl.uniform1f(uniforms.selection,selected?.index || 0);
+    gl.drawArrays(gl.TRIANGLES,0,data.length / 12);
+  };
+}
+
+function createCanvasFallback(canvas, geometry) {
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  return (camera, selected) => {
+    const {width, height} = canvas;
+    const {eye, forward, right, up} = camera;
+    const project = (point) => {
+      const relative = sub(point, eye);
+      const depth = Math.max(.5,dot(forward,relative));
+      return [width/2 + dot(right,relative)*focal*height/(2*depth),
+        height/2 - dot(up,relative)*focal*height/(2*depth), depth];
+    };
+    function paint(face, points) {
+      const highlighted = selected?.id === "bay" ? face.bay : Boolean(selected && selected === face.component);
+      const base = highlighted ? [.85,.48,.29] : face.color;
+      const diffuse = face.component ? .56 + .47*Math.max(0,dot(face.normal, light)) : 1;
+      let tone = scale(base,diffuse);
+      if (selected && face.component && !highlighted) tone = mix(tone,colors.ground,.23);
+      context.fillStyle = "rgb(" + tone.map((v)=>Math.round(v*255)).join(",") + ")";
+      context.beginPath();
+      context.moveTo(...points[0].slice(0,2));
+      points.slice(1).forEach(([x,y]) => context.lineTo(x,y));
+      context.closePath();
+      context.fill();
+    }
+    context.fillStyle = "#373f3f";
+    context.fillRect(0,0,width,height);
+    for (const face of geometry.ground) {
+      if (face.material !== "ground" && face.normal[1] > 0) paint(face,face.points.map(project));
+    }
+    const visible = geometry.structure.filter(({normal,points}) => dot(normal,sub(eye,points[0])) > 0);
+    const projected = visible.map((face) => {
+      const points = face.points.map(project);
+      return {face,points,depth: points.reduce((sum, point) => sum + point[2], 0)};
+    });
+    projected.sort((a,b) => b.depth-a.depth);
+    for (const {face,points} of projected) paint(face, points);
+  };
+}
+
+function hitTest(camera, point, faces) {
+  const ray = unit(add(camera.forward, add(scale(camera.right, point[0]*camera.aspect/focal), scale(camera.up, point[1]/focal))));
+  let nearest = Infinity;
+  let component = null;
+  for (const face of faces) {
+    const [a,b,,d] = face.points;
+    const facing = dot(face.normal,ray);
+    if (facing >= -.00001) continue;
+    const distance = dot(face.normal,sub(a,camera.eye)) / facing;
+    if (distance <= 0 || distance >= nearest) continue;
+    const hit = sub(add(camera.eye,scale(ray,distance)),a);
+    const u = sub(b,a);
+    const v = sub(d,a);
+    if (dot(hit,u) < 0 || dot(hit,u) > dot(u,u) || dot(hit,v) < 0 || dot(hit,v) > dot(v,v)) continue;
+    nearest = distance;
+    component = face.component;
+  }
+  return component;
+}
+
+function mount(root) {
+  let canvas = root.querySelector("canvas");
+  const inspector = root.querySelector(".inspector");
+  const details = inspector.querySelector("details");
+  const identity = root.querySelector("[data-component-id]");
+  const title = root.querySelector("#component-title");
+  const content = root.querySelector("[data-inspector-content]");
+  const picker = root.querySelector("[data-picker]");
+  const pickerMenu = picker.closest("details");
+  const marker = root.querySelector("[data-bay-marker]");
+  const placeholder = root.querySelector(".drawing-fallback");
+  const expand = root.querySelector("[data-expand]");
+  const outside = document.querySelectorAll(".site-header, .skip-link, .dossier");
+  function setExpanded(expanded) {
+    root.classList.toggle("is-expanded",expanded);
+    expand.setAttribute("aria-expanded",String(expanded));
+    expand.textContent = expanded ? "Exit expanded view" : "Expand view";
+    outside.forEach((item) => { item.inert = expanded; });
+  }
+  expand.addEventListener("click", () => setExpanded(!root.classList.contains("is-expanded")));
+  for (const link of root.querySelectorAll(".dossier-link, .inspector-record")) {
+    link.addEventListener("click", () => setExpanded(false));
+  }
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const geometry = bridgeGeometry();
+  const {components} = geometry;
+  const groups = new Map();
+  for (const component of components.values()) {
+    if (!groups.has(component.group)) {
+      const group = document.createElement("optgroup");
+      group.label = component.group;
+      groups.set(component.group, group);
+      picker.append(group);
+    }
+    const label = component.id === "bay" ? component.type : component.id + " · " + component.type;
+    groups.get(component.group).append(new Option(label, component.id));
+  }
+
+  let draw;
+  try {
+    draw = createWebGL(canvas,geometry);
+  } catch {
+    const replacement = canvas.cloneNode();
+    canvas.replaceWith(replacement);
+    canvas = replacement;
+  }
+  const renderer = draw ? "webgl" : "canvas";
+  draw ||= createCanvasFallback(canvas,geometry);
+  if (draw) root.dataset.renderer = renderer;
+  let selected = null;
+  let bayContent = [];
+  let asset = "";
+  let mode = "orbit";
+  let view, goal, camera, drag, framing = null, frame = 0;
+
+  function fit(component, angle, pitch) {
+    const aspect = Math.max(.35, canvas.clientWidth / Math.max(canvas.clientHeight, 1));
+    const points = component?.points || geometry.points;
+    const min = points[0].slice();
+    const max = points[0].slice();
+    for (const point of points) {
+      for (let i = 0; i < 3; i++) {
+        min[i] = Math.min(min[i],point[i]);
+        max[i] = Math.max(max[i],point[i]);
+      }
+    }
+    const target = mix(min,max,.5);
+    const {forward,right,up} = cameraBasis([angle,pitch,1,...target],aspect);
+    let distance = component ? 10 : 15;
+    for (const point of points) {
+      const offset = sub(point,target);
+      distance = Math.max(distance,
+        Math.abs(dot(offset,right))*focal/(aspect*.82) - dot(offset,forward),
+        Math.abs(dot(offset,up))*focal/(component ? .53 : .64) - dot(offset,forward));
+    }
+    // Keep neighbouring members visible when inspecting a small assembly.
+    if (component) distance = Math.max(distance, Math.min(18, 15 / aspect));
+    return [angle,pitch,distance,...target];
+  }
+
+  function invalidate() {
+    if (draw && !frame) frame = requestAnimationFrame(render);
+  }
+
+  function positionMarker(width, height) {
+    const offset = sub(bayAnchor,camera.eye);
+    const depth = dot(offset,camera.forward);
+    const x = .5 + dot(offset,camera.right)*focal/(2*depth*camera.aspect);
+    const y = .5 - dot(offset,camera.up)*focal/(2*depth);
+    marker.hidden = depth <= 0 || x < .08 || x > .92 || y < .18 || y > .86;
+    if (!marker.hidden) {
+      marker.style.left = x*width + "px";
+      marker.style.top = y*height + "px";
+    }
+  }
+
+  function render() {
+    frame = 0;
+    const ratio = Math.min(devicePixelRatio || 1,1.6);
+    const width = Math.round(canvas.clientWidth * ratio);
+    const height = Math.round(canvas.clientHeight * ratio);
+    if (!width || !height) return;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    view = motion.matches ? goal.slice() : mix(view,goal,.23);
+    const moving = view.some((value,i) => Math.abs(value-goal[i]) > .002);
+    if (!moving) view = goal.slice();
+    camera = cameraBasis(view,width/height);
+    draw(camera,selected);
+    positionMarker(canvas.clientWidth,canvas.clientHeight);
+    if (moving) invalidate();
+  }
+
+  function showInspector() {
+    if (!selected) return;
+    if (selected.id === "bay") {
+      identity.textContent = asset ? "Replay asset " + asset : "Synthetic one-bay model";
+      content.replaceChildren(...bayContent);
+      if (!bayContent.length) content.textContent = "Bay evidence is unavailable until the planner returns a result.";
+    } else {
+      identity.textContent = "Geometry ID " + selected.id;
+      const note = document.createElement("p");
+      note.textContent = "Measurements, uncertainty, and diagnosis are unavailable for this component. The planner supplies evidence for the modeled bay.";
+      const bay = document.createElement("button");
+      bay.type = "button";
+      bay.textContent = "Inspect study bay";
+      bay.addEventListener("click", () => {
+        select(components.get("bay"));
+        root.querySelector("[data-close]").focus();
+      });
+      const description = document.createElement("p");
+      description.textContent = descriptions[selected.type];
+      content.replaceChildren(description,note,bay);
+    }
+    title.textContent = selected.type;
+  }
+
+  function select(component) {
+    selected = component;
+    picker.value = component?.id || "";
+    marker.setAttribute("aria-pressed",String(component?.id === "bay"));
+    inspector.hidden = !component;
+    if (component) {
+      details.open = true;
+      showInspector();
+      framing = component;
+      goal = fit(component,goal[0],goal[1]);
+    } else {
+      framing = null;
+      goal = fit(null,goal[0],goal[1]);
+    }
+    invalidate();
+  }
+
+  function closeInspector() {
+    if (!selected) return;
+    select(null);
+    (draw ? canvas : pickerMenu.querySelector("summary")).focus();
+  }
+
+  function updateBay(nodes, assetId) {
+    bayContent = nodes;
+    asset = assetId || "";
+    marker.textContent = asset || "Study bay";
+    marker.setAttribute("aria-label", asset ? "Inspect study bay " + asset : "Inspect study bay");
+    if (selected?.id === "bay") showInspector();
+  }
+
+  picker.addEventListener("change", () => {
+    select(components.get(picker.value) || null);
+    pickerMenu.open = false;
+    pickerMenu.querySelector("summary").focus();
+  });
+  marker.addEventListener("click", () => select(components.get("bay")));
+  root.querySelector("[data-close]").addEventListener("click",closeInspector);
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (root.classList.contains("is-expanded")) {
+      setExpanded(false);
+      expand.focus({preventScroll:true});
+    } else if (selected) closeInspector();
+  });
+
+  view = fit(null,-.43,.40);
+  goal = view.slice();
+  if (!draw) {
+    placeholder.hidden = false;
+    return {updateBay};
+  }
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    placeholder.hidden = false;
+    marker.hidden = true;
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
+    draw = null;
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    draw = createWebGL(canvas,geometry);
+    placeholder.hidden = !draw;
+    invalidate();
+  });
+  root.querySelector("[data-camera-tools]").hidden = false;
+  root.querySelector("[data-reset]").addEventListener("click", () => {
+    framing = null;
+    goal = fit(null,-.43,.40);
+    invalidate();
+  });
+
+  const modeButtons = [...root.querySelectorAll("[data-mode]")];
+  for (const button of modeButtons) button.addEventListener("click", () => {
+    mode = button.dataset.mode;
+    modeButtons.forEach((item) => item.setAttribute("aria-pressed",String(item === button)));
+  });
+  function zoom(factor) {
+    framing = undefined;
+    goal[2] = clamp(goal[2]*factor,4,100);
+    invalidate();
+  }
+  for (const button of root.querySelectorAll("[data-zoom]")) button.addEventListener("click", () => {
+    zoom(button.dataset.zoom === "in" ? .82 : 1.22);
+  });
+
+  function pan(origin, dx, dy) {
+    const basis = cameraBasis(origin,1);
+    const units = 2*origin[2] / (focal*Math.max(canvas.clientHeight,1));
+    const shift = add(scale(basis.right,-dx*units),scale(basis.up,dy*units));
+    const target = add(origin.slice(3),shift).map((value) => clamp(value,-35,35));
+    goal.splice(3,3,...target);
+  }
+
+  canvas.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || ![0,1,2].includes(event.button)) return;
+    event.preventDefault();
+    canvas.focus({preventScroll: true});
+    delete canvas.dataset.hitComponent;
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,origin:goal.slice(),moved:false,
+      pan: mode === "pan" || event.shiftKey || event.button !== 0, canPick: event.button === 0 && !event.shiftKey};
+    canvas.setPointerCapture(event.pointerId);
+  });
+  function componentAt(event) {
+    if (!camera) return null;
+    const bounds = canvas.getBoundingClientRect();
+    const point = [2*(event.clientX-bounds.left)/bounds.width-1,1-2*(event.clientY-bounds.top)/bounds.height];
+    return hitTest(camera,point,geometry.structure);
+  }
+
+  canvas.addEventListener("pointerleave", () => { delete canvas.dataset.hitComponent; });
+  canvas.addEventListener("pointermove", (event) => {
+    if (drag?.id !== event.pointerId) {
+      const component = event.pointerType === "mouse" && componentAt(event);
+      if (component) canvas.dataset.hitComponent = component.id;
+      else delete canvas.dataset.hitComponent;
+      return;
+    }
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx,dy) < 5) return;
+    drag.moved = true;
+    framing = undefined;
+    canvas.classList.add("is-dragging");
+    if (drag.pan) pan(drag.origin,dx,dy);
+    else {
+      goal[0] = drag.origin[0] - dx*.009;
+      goal[1] = clamp(drag.origin[1] + dy*.009,.12,1.35);
+    }
+    invalidate();
+  });
+  function endDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    if (event.type === "pointerup" && drag.canPick && !drag.moved) {
+      const hit = componentAt(event);
+      if (hit) select(hit);
+    }
+    drag = null;
+    canvas.classList.remove("is-dragging");
+  }
+  for (const event of ["pointerup","pointercancel","lostpointercapture"]) canvas.addEventListener(event,endDrag);
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+  canvas.addEventListener("wheel", (event) => {
+    if (event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    zoom(event.deltaY > 0 ? 1.10 : .91);
+  }, {passive:false});
+  canvas.addEventListener("keydown", (event) => {
+    const directions = {ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const direction = directions[event.key];
+    if (direction) {
+      event.preventDefault();
+      framing = undefined;
+      if (event.shiftKey || mode === "pan") pan(goal,direction[0]*24,direction[1]*24);
+      else {
+        goal[0] += direction[0]*.12;
+        goal[1] = clamp(goal[1]+direction[1]*.08,.12,1.35);
+      }
+      invalidate();
+    } else if (event.key === "+" || event.key === "-" || event.key === "=") {
+      event.preventDefault();
+      zoom(event.key === "-" ? 1.22 : .82);
+    }
+  });
+  new ResizeObserver(() => {
+    if (framing !== undefined) goal = fit(framing,goal[0],goal[1]);
+    invalidate();
+  }).observe(canvas);
+  invalidate();
+  return {updateBay};
+}
+
+export function bayReadings(rows) {
+  const list = document.createElement("dl");
+  list.className = "inspector-readings";
+  for (const [label, reading, note] of rows) {
+    const row = document.createElement("div");
+    const name = document.createElement("dt");
+    const value = document.createElement("dd");
+    name.textContent = label;
+    value.textContent = reading;
+    row.append(name, value);
+    if (note) {
+      const details = document.createElement("dd");
+      details.textContent = note;
+      row.append(details);
+    }
+    list.append(row);
+  }
+  return list;
+}
+
+const studio = mount(document.querySelector("[data-bridge]"));
+export const updateBay = (nodes, asset) => studio.updateBay(nodes, asset);

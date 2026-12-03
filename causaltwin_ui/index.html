@@ -6,40 +6,93 @@
   <meta name="description" content="An evidence-to-decision demonstration for a synthetic bridge bay.">
   <title>SwarmMind CausalTwin</title>
   <link rel="stylesheet" href="/demo.css">
-  <script src="/demo.js" defer></script>
+  <script src="/demo.js" type="module"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap"><strong>SwarmMind</strong><span>CausalTwin</span><a class="header-link" href="/transfer">Transfer decision replay</a></div>
-  </header>
-  <main class="wrap">
-    <div class="intro">
-      <div><h1>Bridge intervention lab</h1>
-      <p>Follow the evidence from a sensor reading to a simulated decision.</p></div>
-      <div class="bridge" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="masthead">
+      <a class="wordmark" href="/" aria-label="SwarmMind home"><span class="mark" aria-hidden="true"></span>SwarmMind <span class="brand-context">Structural Studio</span></a>
+      <nav aria-label="Main navigation">
+        <a href="/" aria-current="page">Structural investigation</a>
+        <a href="/transfer">Transfer investigation</a>
+        <!-- history-navigation -->
+      </nav>
+      <span class="mast-label">SpectoV 2026 / AI track</span>
     </div>
-    <form id="controls" class="panel controls">
-      <label>Scenario<select id="scenario"></select></label>
-      <label>Alternate repair efficacy (%)<input id="efficacy" type="number" min="0" max="100" value="85" step="1" required></label>
-      <label>Alternate stiffness multiplier<input id="stiffness" type="number" min=".65" max="1.4" value="1" step=".01" required></label>
-      <label>Displacement limit (mm)<input id="limit" type="number" min=".65" max="2" value="1" step=".01" required></label>
-      <button type="submit">Recalculate</button>
-    </form>
-    <p id="status" role="status">Loading local simulator…</p>
+  </header>
+  <main id="main">
+    <section class="studio" id="studio" data-bridge aria-labelledby="studio-title">
+      <figure class="bridge-figure">
+        <div class="drawing">
+          <canvas tabindex="0" aria-label="Interactive representative steel truss bridge" aria-describedby="camera-help"></canvas>
+          <p class="drawing-fallback" hidden>3D view unavailable. Use the component menu to open the inspector.</p>
+          <button type="button" class="bay-marker" data-bay-marker aria-controls="component-inspector" aria-pressed="false" hidden>Study bay</button>
+        </div>
+        <div class="studio-toolbar">
+          <h1 id="studio-title">Bridge diagnosis</h1>
+          <form id="controls" class="studio-controls" aria-label="Diagnosis settings">
+            <label class="scene-scenario">Scenario <select id="scenario" disabled></select></label>
+            <details class="assumptions-menu">
+              <summary>Model assumptions</summary>
+              <div class="assumptions-fields">
+                <label>Alternate repair efficacy (%)<input id="efficacy" type="number" min="0" max="100" value="85" step="1" required></label>
+                <label>Alternate stiffness multiplier<input id="stiffness" type="number" min=".65" max="1.4" value="1" step=".01" required></label>
+                <label>Displacement limit (mm)<input id="limit" type="number" min=".65" max="2" value="1" step=".01" required></label>
+                <button type="submit">Recalculate</button>
+              </div>
+            </details>
+          </form>
+          <a class="dossier-link" href="#investigation-controls">Investigation record <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="status-line"><p id="status" role="status">Loading local simulator…</p><button id="retry" class="secondary" type="button" hidden>Retry</button></div>
+        <div class="scene-tools">
+          <div class="camera-tools" data-camera-tools hidden>
+            <button type="button" data-mode="orbit" aria-pressed="true">Orbit</button>
+            <button type="button" data-mode="pan" aria-pressed="false">Pan</button>
+            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+            <button type="button" data-reset>Reset camera</button>
+          </div>
+          <div class="view-tools">
+            <button type="button" data-expand aria-expanded="false" aria-controls="studio">Expand view</button>
+            <details class="component-menu"><summary>Components</summary><label for="component-select">Inspect an object</label><select id="component-select" data-picker aria-controls="component-inspector"><option value="">Select a component</option></select></details>
+          </div>
+        </div>
+        <figcaption><span>Representative geometry</span><span id="camera-help">Drag to orbit · Shift-drag to pan · Scroll to zoom</span></figcaption>
+      </figure>
+      <aside class="inspector" id="component-inspector" aria-labelledby="component-title" hidden>
+        <header class="inspector-header">
+          <div><p class="eyebrow" data-component-id></p><h2 id="component-title"></h2></div>
+          <button class="inspector-close" type="button" data-close aria-label="Close inspector">×</button>
+        </header>
+        <details class="inspector-details" open>
+          <summary>Component details</summary>
+          <div class="inspector-content" data-inspector-content></div>
+        </details>
+        <a class="inspector-record" href="#investigation-controls">Open full record <span aria-hidden="true">↓</span></a>
+      </aside>
+    </section>
+    <div class="wrap dossier" id="investigation-controls">
+      <section class="workspace-header" aria-labelledby="workspace-title">
+        <a class="record-return" href="#studio"><span aria-hidden="true">↑</span> Back to bridge</a>
+        <h2 id="workspace-title">Diagnosis record</h2>
+        <p>Review evidence, competing explanations, and predicted outcomes for the modeled bay.</p>
+      </section>
     <div id="results" hidden>
       <section class="panel decision">
-        <div><p class="eyebrow">Recommendation</p><h2 id="decision"></h2><p id="reason"></p><ul id="requested"></ul></div>
+        <div><p class="eyebrow" id="decision-state">Recommendation</p><h2 id="decision"></h2><p id="reason"></p><ul id="requested"></ul></div>
         <div class="big-stat"><span>Expected loss</span><strong id="expected"></strong><span>synthetic cost units</span></div>
       </section>
       <div class="two">
-        <section class="panel"><h2>Measurements</h2><p class="muted">Uncheck a measurement to exclude it from inference.</p><div id="evidence"></div></section>
+        <section class="panel" id="bay-evidence"><h2>Measurement ledger</h2><p class="muted">Uncheck a measurement to exclude it from inference. Select an evidence ID to trace its posterior update.</p><div id="evidence"></div></section>
         <section class="panel"><h2>Competing explanations</h2><p class="muted">Posterior probabilities within the declared models.</p><div id="explanations"></div></section>
       </div>
       <section class="panel">
         <h2>Counterfactuals at the same load</h2>
-        <p class="muted" id="conditions"></p><div class="actions" id="alternatives"></div>
+        <p class="muted" id="conditions"></p><label class="comparison-control">Compare action <select id="compare-action"></select></label><div class="actions" id="alternatives"></div>
       </section>
-      <section class="panel">
+      <section class="panel" id="decision-trace">
         <div class="trace-header"><div><h2>Replay the decision</h2><p class="muted">Review each posterior update and the final model preferences.</p></div>
           <button id="download" class="secondary" type="button">Download trace</button></div>
         <div class="step-tools">
@@ -51,7 +104,8 @@
         <details id="settings"><summary>Utility, assumptions and constraints</summary><div id="settings-content"></div></details>
       </section>
     </div>
-    <footer>Synthetic one-bay simulation. Results depend on the declared models. This is neither a validated engineering digital twin nor a basis for bridge safety decisions. It provides no engineering instructions and does not discover causal relationships over time.</footer>
+    <footer><strong>SwarmMind</strong><p>The decision engine uses a synthetic one-bay model and declared assumptions. The 3D view illustrates component types. Use this demo to explore evidence and decisions in a simulated case.</p></footer>
+    </div>
   </main>
 </body>
 </html>

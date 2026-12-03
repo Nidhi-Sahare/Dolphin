@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 
-from causaltwin_server import make_server
+from causaltwin_server import HISTORY_NAVIGATION, make_server
 from structural_evidence_store import StructuralEvidenceStore
 from structural_transfer_demo import correct_displacement, reassess, register
 
@@ -44,22 +44,30 @@ def evidence_store(tmp_path):
 
 def test_history_is_opt_in_and_browser_cannot_select_a_database(evidence_store, tmp_path):
     with live_server() as base:
-        with pytest.raises(HTTPError) as error:
-            fetch(base, PATH)
-        assert error.value.code == 404
-        error.value.close()
+        for path in (PATH, "/decision-history/open"):
+            with pytest.raises(HTTPError) as error:
+                fetch(base, path)
+            assert error.value.code == 404
+            error.value.close()
 
     with live_server(evidence_store.path) as base:
+        entry, mime = fetch(base, "/decision-history/open")
+        assert mime == "text/html"
+        assert 'method="get" action="/decision-history"' in entry
+        assert 'name="case"' in entry
         for path in ("/decision-history", PATH + "&db=another.sqlite", PATH + "&case=other"):
             with pytest.raises(HTTPError) as error:
                 fetch(base, path)
             assert error.value.code == 400
             error.value.close()
-        for path, body in (("/decision-history?case=missing", None), (PATH, {"action": "run"})):
-            with pytest.raises(HTTPError) as error:
-                fetch(base, path, body)
-            assert error.value.code == 404
-            error.value.close()
+        with pytest.raises(HTTPError) as unknown:
+            fetch(base, "/decision-history?case=missing")
+        assert unknown.value.code == 404
+        unknown.value.close()
+        with pytest.raises(HTTPError) as write:
+            urlopen(Request(base + PATH, method="POST"), timeout=5)
+        assert write.value.code == 404
+        write.value.close()
 
     missing = tmp_path / "missing.sqlite"
     with pytest.raises(sqlite3.OperationalError):
@@ -131,6 +139,12 @@ def test_existing_pages_and_apis_are_identical_with_history_enabled(evidence_sto
               for scenario in ("consistent", "conflict", "unresolved") for stage in ("initial", "target")]
     with live_server() as default, live_server(evidence_store.path) as enabled:
         for path in static:
-            assert fetch(default, path) == fetch(enabled, path)
+            default_body, default_type = fetch(default, path)
+            enabled_body, enabled_type = fetch(enabled, path)
+            assert default_type == enabled_type
+            if default_type == "text/html":
+                assert HISTORY_NAVIGATION.decode() in enabled_body
+                enabled_body = enabled_body.replace(HISTORY_NAVIGATION.decode(), "<!-- history-navigation -->")
+            assert default_body == enabled_body
         for path, payload in [("/api/decision", {"scenario": "sensor"}), *replay]:
             assert fetch(default, path, payload) == fetch(enabled, path, payload)

@@ -1,4 +1,4 @@
-"use strict";
+import {updateBay, bayReadings} from "/bridge-scene.js";
 
 const byId = (id) => document.getElementById(id);
 const fmt = (value, digits = 3) => Number(value).toFixed(digits);
@@ -30,7 +30,9 @@ function table(headers, rows) {
     const row = body.insertRow();
     values.forEach((value) => row.append(element("td", value)));
   });
-  return result;
+  const scroll = element("div", undefined, "table-scroll");
+  scroll.append(result);
+  return scroll;
 }
 
 const settingsLabels = {
@@ -52,10 +54,25 @@ let hidden = new Set();
 let pending = 0;
 
 function renderEvidence(report) {
-  byId("evidence").replaceChildren(...report.evidence.map((entry) => {
-    const label = element("label", undefined, "measure");
+  const ledger = byId("evidence");
+  const focusedSignal = ledger.contains(document.activeElement) ? document.activeElement.dataset.signal : "";
+  ledger.replaceChildren(...report.evidence.map((entry) => {
+    const row = element("div", undefined, "measure");
+    const index = report.trace.findIndex((item) => item.evidence_id === entry.id);
+    const inspect = element("button", entry.id, "secondary");
+    inspect.type = "button";
+    inspect.disabled = index < 0;
+    inspect.title = index < 0 ? "Excluded from the posterior trace" : "Show posterior after " + entry.id;
+    inspect.setAttribute("aria-label", inspect.title + " (" + entry.name + ")");
+    inspect.addEventListener("click", () => {
+      step = index;
+      renderStep();
+      byId("step-number").focus();
+    });
+    const label = element("label");
     const check = element("input");
     check.type = "checkbox";
+    check.dataset.signal = entry.signal;
     check.checked = entry.status === "accepted";
     check.disabled = !check.checked && !hidden.has(entry.signal);
     check.addEventListener("change", () => {
@@ -64,11 +81,16 @@ function renderEvidence(report) {
       recalculate();
     });
     const details = element("span", entry.name);
-    details.append(element("small", entry.id + " · " + entry.source + " · " + entry.status));
+    const sigma = " · σ " + fmt(entry.assumed_sigma) + " " + entry.unit;
+    details.append(element("small", entry.source + " · " + entry.status + sigma));
     const reading = entry.value === null ? "—" : fmt(entry.value) + " " + entry.unit;
-    label.append(check, details, element("strong", reading));
-    return label;
+    label.append(check, details);
+    row.append(inspect, label, element("strong", reading));
+    return row;
   }));
+  if (focusedSignal) {
+    [...ledger.querySelectorAll("input")].find((input) => input.dataset.signal === focusedSignal)?.focus();
+  }
 }
 
 function renderExplanations(report) {
@@ -100,11 +122,16 @@ function predictionRows(predictions) {
 }
 
 function renderAlternatives(report) {
+  const comparison = byId("compare-action");
+  comparison.replaceChildren(...Object.entries(report.alternatives).map(([id, option]) => new Option(option.label, id)));
+  comparison.value = report.decision;
   const headings = ["Output", "Before", "After", "Δ", "Δ %", "90% Δ range"];
   byId("conditions").textContent = "At " + report.setup.load + " N, 3 Hz and " +
     report.setup.temperature + " °C. Ranges describe uncertainty across the declared models and fault states.";
   byId("alternatives").replaceChildren(...Object.entries(report.alternatives).map(([id, option]) => {
     const card = element("article", undefined, id === report.decision ? "action selected" : "action");
+    card.dataset.action = id;
+    card.hidden = id !== comparison.value;
     card.append(element("h3", option.label),
       element("p", "Cost " + fmt(option.cost, 2) + " · Expected loss " + fmt(option.expected_loss, 2)),
       table(headings, predictionRows(option.predictions)));
@@ -145,6 +172,12 @@ function render() {
   const r = current.replay;
   const chosen = r.alternatives[r.decision];
   byId("decision").textContent = chosen.label;
+  byId("decision").closest(".decision").dataset.state = r.decision;
+  byId("decision-state").textContent = {
+    structural_intervention: "Intervention supported",
+    sensor_correction: "Sensor correction supported",
+    defer: "Decision deferred",
+  }[r.decision] || "Recommendation";
   byId("expected").textContent = fmt(chosen.expected_loss, 2);
   if (!r.predictive_fit.passed) byId("reason").textContent = "The available evidence does not support action under the current models.";
   else if (r.model_disagreement) byId("reason").textContent = "Plausible models favor different actions. See which constraints each action passes.";
@@ -156,6 +189,19 @@ function render() {
     table(["Model", "Stiffness multiplier", "Mass multiplier", "Repair efficacy"],
       r.models.map((m) => [m.name, m.stiffness, m.mass, percent(m.repair_efficacy)])),
     table(["Setting", "Value"], Object.entries(r.settings).map(([name, value]) => [settingsLabels[name], value])));
+  updateBay([
+    element("p", current.scenario, "eyebrow"),
+    element("h3", "Planner recommendation"),
+    element("strong", chosen.label),
+    element("p", byId("reason").textContent),
+    element("h3", "Bay measurements"),
+    bayReadings(r.evidence.map((entry) => [
+      entry.id + " · " + entry.name,
+      entry.value === null ? "Measurement unavailable" : fmt(entry.value) + " " + entry.unit,
+      entry.status + " · " + entry.source + " · modeled σ " + fmt(entry.assumed_sigma) + " " + entry.unit,
+    ])),
+    ...(r.requested_evidence.length ? [element("h3", "Requested evidence"), list(r.requested_evidence)] : []),
+  ]);
   renderEvidence(r);
   renderExplanations(r);
   renderAlternatives(r);
@@ -164,31 +210,67 @@ function render() {
   byId("results").hidden = false;
 }
 
-async function recalculate() {
+async function getJSON(url, options = {}) {
+  const response = await fetch(url, { ...options, signal: AbortSignal.timeout(10000) });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+const status = byId("status");
+const retry = byId("retry");
+
+function updateStatus(message, error = false) {
+  status.textContent = message;
+  status.dataset.error = String(error);
+  status.dataset.settled = String(!error && message.startsWith("Results ready"));
+  retry.hidden = !error;
+}
+
+async function recalculate(useDefaults = false) {
   const token = ++pending;
-  byId("status").textContent = "Calculating…";
-  byId("results").hidden = true;
+  const form = byId("controls");
+  if (!useDefaults && !form.reportValidity()) {
+    byId("results").removeAttribute("aria-busy");
+    updateStatus("Enter valid assumptions to recalculate.");
+    return;
+  }
+  byId("results").setAttribute("aria-busy", "true");
+  updateStatus("Calculating with the local planner…");
+  const inputs = {scenario: byId("scenario").value, hidden: Array.from(hidden)};
+  if (!useDefaults) Object.assign(inputs, {
+    efficacy: Number(byId("efficacy").value) / 100, stiffness: Number(byId("stiffness").value),
+    limit: Number(byId("limit").value),
+  });
   try {
-    const response = await fetch("/api/decision", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({scenario: byId("scenario").value, hidden: Array.from(hidden),
-        efficacy: Number(byId("efficacy").value) / 100, stiffness: Number(byId("stiffness").value),
-        limit: Number(byId("limit").value)})
+    const content = await getJSON("/api/decision", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(inputs),
     });
-    const content = await response.json();
     if (token !== pending) return;
-    if (!response.ok) throw new Error(content.error);
     current = content;
+    hidden = new Set(content.inputs.hidden);
+    if (useDefaults) {
+      byId("efficacy").value = content.inputs.efficacy * 100;
+      byId("stiffness").value = content.inputs.stiffness;
+      byId("limit").value = content.inputs.limit;
+    }
     render();
-    byId("status").textContent = "";
-  } catch (error) {
-    if (token === pending) byId("status").textContent = "Calculation unavailable. " + error.message;
+    updateStatus("Results ready · " + content.scenario);
+  } catch {
+    if (token === pending) {
+      updateStatus("Calculation unavailable. " + (current ? "The last completed result is still displayed." : "Retry the calculation."), true);
+    }
+  } finally {
+    if (token === pending) byId("results").removeAttribute("aria-busy");
   }
 }
 
 byId("controls").addEventListener("submit", (event) => { event.preventDefault(); recalculate(); });
 byId("scenario").addEventListener("change", () => { hidden.clear(); recalculate(); });
+byId("compare-action").addEventListener("change", (event) => {
+  for (const action of byId("alternatives").children) action.hidden = action.dataset.action !== event.target.value;
+});
+byId("step-number").tabIndex = -1;
 byId("previous").addEventListener("click", () => { step--; renderStep(); });
 byId("next").addEventListener("click", () => { step++; renderStep(); });
 byId("download").addEventListener("click", () => {
@@ -199,16 +281,17 @@ byId("download").addEventListener("click", () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);
 });
 
-fetch("/api/scenarios").then((response) => {
-  if (!response.ok) throw new Error("Could not load scenarios");
-  return response.json();
-}).then((items) => {
-  Object.entries(items).forEach(([key, title]) => {
-    const option = element("option", title);
-    option.value = key;
-    byId("scenario").append(option);
-  });
-  recalculate();
-}).catch((error) => {
-  byId("status").textContent = error.message;
-});
+async function loadScenarios() {
+  updateStatus("Loading scenarios…");
+  try {
+    const items = await getJSON("/api/scenarios");
+    byId("scenario").replaceChildren(...Object.entries(items).map(([key, title]) => new Option(title, key)));
+    byId("scenario").disabled = false;
+    await recalculate(true);
+  } catch {
+    updateStatus("Scenario catalog unavailable. Retry to reconnect to the local planner.", true);
+  }
+}
+
+retry.addEventListener("click", () => byId("scenario").options.length ? recalculate(!current) : loadScenarios());
+loadScenarios();
