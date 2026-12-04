@@ -28,8 +28,8 @@ code { font: .9em var(--mono); }
 .ledger-intro h1 { font: 400 clamp(2.7rem, 7vw, 5.4rem)/1 Georgia, serif; letter-spacing: -.055em; }
 .ledger-intro p { color: var(--muted); margin-top: 14px; overflow-wrap: anywhere; }
 
-.ledger-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, .52fr); gap: 0 clamp(28px, 6vw, 90px); padding-block: 22px 82px; }
-.ledger-timeline { grid-column: 1; grid-row: 1; min-width: 0; }
+.ledger-desk { max-width: 780px; padding-block: 27px 82px; }
+.ledger-timeline { min-width: 0; }
 .ledger-index, .ledger-index span { display: flex; gap: 6px 16px; flex-wrap: wrap; }
 .ledger-index { margin: 0 0 24px; font-size: .83rem; color: var(--muted); }
 .ledger-index a:hover, .ledger-parent:hover, summary:hover { color: var(--accent); }
@@ -59,7 +59,7 @@ code { font: .9em var(--mono); }
 .ledger-delta td { font-family: var(--mono); }
 .ledger-correction .ledger-reason { margin-top: 8px; }
 
-.ledger-controls { grid-column: 2; grid-row: 1; align-self: start; border-top: 1px solid var(--accent); padding-top: 14px; }
+.ledger-controls { align-self: start; border-top: 1px solid var(--accent); padding-top: 14px; }
 .ledger-controls > p { color: var(--muted); font-size: .88rem; margin: 7px 0 13px; }
 .ledger-controls fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
 .ledger-controls label { display: block; margin: 13px 0 5px; font-size: .84rem; }
@@ -70,9 +70,37 @@ code { font: .9em var(--mono); }
 .ledger-controls button:disabled { opacity: .64; cursor: wait; }
 .ledger-controls .ledger-live { color: var(--accent); min-height: 1.55em; }
 
+.fork { padding: 19px 0 24px; border-bottom: 1px solid var(--line); }
+.fork > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 28px; padding-bottom: 13px; }
+.fork > header h2 { font: 400 clamp(1.8rem, 4vw, 2.6rem)/1.08 Georgia, serif; letter-spacing: -.045em; }
+.fork-scrub { display: grid; grid-template-columns: auto minmax(100px, 1fr); align-items: center; gap: 0 13px; font-size: .8rem; color: var(--muted); }
+.fork-scrub input { accent-color: var(--accent); width: 100%; min-height: 28px; }
+.fork-scrub output { grid-column: 2; font: .72rem var(--mono); color: var(--text); }
+.fork-layout.has-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .48fr); gap: 18px clamp(20px, 4vw, 55px); }
+.fork-figure { min-width: 0; margin: 0; }
+.fork-figure figcaption { margin-top: 7px; font-size: .8rem; color: var(--muted); }
+.fork-viewport { position: relative; height: clamp(285px, 34vw, 380px); background: #181917; border: 1px solid var(--line); overflow: hidden; }
+.fork-viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fork-viewport canvas[data-fork-overlay] { pointer-events: none; }
+.fork-viewport[data-renderer="unavailable"] canvas { visibility: hidden; }
+.fork-scale { position: absolute; z-index: 1; left: 13px; bottom: 12px; padding: 4px 6px; background: #181917e8; color: var(--muted); font: .72rem/1.55 var(--mono); }
+.fork-unavailable { position: absolute; inset: 12% 8%; display: grid; place-content: center; text-align: center; }
+.fork-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(20px, 4vw, 55px); padding-top: 18px; overflow-wrap: anywhere; }
+.fork-details h3 { font-size: 1rem; font-weight: 650; margin-bottom: 7px; }
+.fork-details p { font-size: .82rem; color: var(--muted); }
+.fork-details .fork-decision { font: 400 clamp(1.3rem, 3vw, 2.15rem)/1.1 Georgia, serif; color: var(--text); }
+.fork-details p[data-fork-reason] { color: var(--text); white-space: pre-wrap; margin-top: 4px; }
+.fork-actions > p:last-child { margin-top: 8px; }
+.fork-variant { margin-top: 7px; }
+.fork-variant h4 { display: flex; justify-content: space-between; gap: 5px 12px; font-size: .82rem; font-weight: 600; }
+.fork-variant h4 span { color: var(--accent); }
+.fork-variant[data-compatible="false"] h4 span { color: var(--muted); }
+.fork-variant .ledger-readings { margin-top: 4px; }
+
 @media (max-width: 720px) {
   .ledger-wrap { width: calc(100% - 32px); }
-  .ledger-desk { display: flex; flex-direction: column; gap: 25px; }
   .ledger-boundary ul { display: grid; grid-template-columns: 1fr 1fr; }
   .ledger-plate { scroll-margin-top: 100px; }
+  .fork-layout.has-controls, .fork-details { grid-template-columns: minmax(0, 1fr); }
+  .fork-scrub { width: 100%; }
 }

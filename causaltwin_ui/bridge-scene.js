@@ -163,7 +163,7 @@ function cameraBasis(view, aspect) {
   return {eye, forward, right, up: cross(right, forward), aspect};
 }
 
-function createWebGL(canvas, geometry) {
+function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
   const gl = canvas.getContext("webgl", {antialias: true, alpha: false});
   if (!gl) return null;
   function compile(type, source) {
@@ -222,7 +222,7 @@ function createWebGL(canvas, geometry) {
   gl.uniform3fv(uniforms.lightDirection, light);
   gl.uniform1f(uniforms.focal, focal);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(.217,.25,.25,1);
+  gl.clearColor(...background,1);
   return (camera, selected) => {
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -233,7 +233,7 @@ function createWebGL(canvas, geometry) {
   };
 }
 
-function createCanvasFallback(canvas, geometry) {
+function createCanvasFallback(canvas, geometry, background = "#373f3f") {
   const context = canvas.getContext("2d");
   if (!context) return null;
   return (camera, selected) => {
@@ -258,7 +258,7 @@ function createCanvasFallback(canvas, geometry) {
       context.closePath();
       context.fill();
     }
-    context.fillStyle = "#373f3f";
+    context.fillStyle = background;
     context.fillRect(0,0,width,height);
     for (const face of geometry.ground) {
       if (face.material !== "ground" && face.normal[1] > 0) paint(face,face.points.map(project));
@@ -630,6 +630,35 @@ export function bayReadings(rows) {
   return list;
 }
 
-const studio = mount(document.querySelector("[data-bridge]"));
-export const updateBay = (nodes, asset) => studio.updateBay(nodes, asset);
-export const focusStudyBay = () => studio.focusStudyBay();
+export function createBayView(canvas, useCanvas) {
+  const geometry = bridgeGeometry();
+  const background = [.094,.098,.091];
+  geometry.ground = geometry.ground.map((face) => ({...face,
+    color: face.material === "ground" ? background : face.material === "shadow" ? [.066,.068,.063] : [.125,.13,.12],
+  }));
+  const draw = useCanvas ? createCanvasFallback(canvas,geometry,"#181917") : createWebGL(canvas,geometry,background);
+  if (!draw) return null;
+  const bay = geometry.components.get("bay");
+  return function render(focusBay) {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    if (!width || !height) return null;
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const aspect = width / height;
+    const camera = cameraBasis([-.4,.27,Math.max(29,27/aspect),-4,6.4,0],aspect);
+    draw(camera,focusBay ? bay : null);
+    return (point) => {
+      const relative = sub(point,camera.eye);
+      const depth = dot(relative,camera.forward);
+      return [width/2 + dot(relative,camera.right)*focal*height/(2*depth),
+        height/2 - dot(relative,camera.up)*focal*height/(2*depth)];
+    };
+  };
+}
+
+const studioRoot = document.querySelector("[data-bridge]");
+const studio = studioRoot ? mount(studioRoot) : null;
+export const updateBay = (nodes, asset) => studio?.updateBay(nodes, asset);
+export const focusStudyBay = () => studio?.focusStudyBay();

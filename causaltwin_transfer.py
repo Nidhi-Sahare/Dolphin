@@ -139,9 +139,20 @@ def _recommendation(action, previous_action, reason, unavailable=None, conflict=
     return dict(outcome=outcome, reason=reason, conflict=conflict)
 
 
+def _displacement_ranges(before_pilot, with_pilot=None):
+    analysis = with_pilot or before_pilot
+    return dict(
+        basis="pilot_qualified" if with_pilot else "before_pilot",
+        action_intervals_mm={
+            action: option["predictions_known_only"]["clean_displacement_mm"]["counterfactual"]["interval90"]
+            for action, option in analysis["alternatives"].items()
+        },
+    )
+
+
 def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode, protocol, pilot_protocol,
                      point=OperatingPoint(), compromised=(), revoked=(), budget=1.25,
-                     require_target=True, previous_action=None):
+                     require_target=True, previous_action=None, include_model_ranges=False):
     """Require in-domain target evidence before following a bench-based repair."""
     primary, instruments = tuple(primary), tuple(instruments)
     registry = {i.source:i for i in instruments}
@@ -163,6 +174,8 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
             unavailable = "The operating point is outside the declared transfer domain"
         reason = ("No modeled intervention passed the evidence and utility checks" if action == "defer"
                   else "Independent evidence supports a modeled sensor correction")
+        if include_model_ranges:
+            report["modeled_displacement"] = _displacement_ranges(report["analysis"])
         return dict(**report, transfer=assessment,
                     recommendation=_recommendation(action, previous_action, reason, unavailable))
 
@@ -206,6 +219,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
 
     unavailable = None
     conflict = "none"
+    rerun = None
     if "replicate_bench" in added:
         extra, instrument, reason = buy("replicate_bench", BenchOutcome)
         if extra:
@@ -264,5 +278,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
         report["requests"].extend(assessment["reasons"])
     reason = (assessment["reasons"][0] if assessment["reasons"] else
               "The synthetic pilot is compatible under the declared protocol and repair passes the modeled checks")
+    if include_model_ranges:
+        report["modeled_displacement"] = _displacement_ranges(report["analysis"], rerun)
     return {**report, "decision":final, "acquisition_cost":spent, "transfer":assessment,
             "recommendation": _recommendation(final, previous_action, reason, unavailable, conflict)}

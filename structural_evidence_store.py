@@ -78,10 +78,13 @@ def _trace(inputs, result):
     target = result["target"]["observation"]
     if target and not any(row["acquisition"] == target["acquisition"] for row in readings):
         readings.append(dict(target, accepted=False))
-    return dict(outcome=decision.get("outcome"), action=decision["action"],
-                reason=decision.get("reason") or next(iter(transfer["reasons"]), None),
-                evidence=_evidence(readings, inputs["panel"]["receipts"]), assumptions=result["assumptions"],
-                conflict=decision.get("conflict"))
+    trace = dict(outcome=decision.get("outcome"), action=decision["action"],
+                 reason=decision.get("reason") or next(iter(transfer["reasons"]), None),
+                 evidence=_evidence(readings, inputs["panel"]["receipts"]), assumptions=result["assumptions"],
+                 conflict=decision.get("conflict"))
+    if "model_ranges" in result:
+        trace["model_ranges"] = result["model_ranges"]
+    return trace
 
 
 class UnknownCase(ValueError):

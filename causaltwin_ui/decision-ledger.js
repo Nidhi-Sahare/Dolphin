@@ -22,6 +22,7 @@ if (form) {
     if (target && !document.contains(active)) document.getElementById(target)?.focus({ preventScroll: true });
     form.dataset.revision = result.pending_revision ?? "";
     fields.hidden = Boolean(result.pending_revision);
+    document.dispatchEvent(new Event("ledger:records"));
     return { ...result, ok: response.ok };
   }
 
@@ -49,7 +50,7 @@ if (form) {
       const outcome = updates.querySelector(".ledger-plate:last-child [data-outcome]");
       status.textContent = result.message || (outcome ? `Reassessment complete. ${outcome.textContent}.` : "Reassessment complete.");
       if (outcome && result.ok && !result.pending_revision) {
-        outcome.closest("article").focus();
+        outcome.closest("article").focus({ preventScroll: true });
       }
     } catch (error) {
       status.textContent = error instanceof TypeError ? "The local server could not be reached. Reload to check the ledger." : error.message;

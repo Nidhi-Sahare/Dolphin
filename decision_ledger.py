@@ -1,5 +1,6 @@
 """Present persisted decisions and corrections from the local history store."""
 from html import escape
+import json
 from math import isfinite
 
 
@@ -14,6 +15,11 @@ VALUES = {"before_mm": ("Before-pilot displacement", " mm"), "after_mm": ("After
 UNCERTAINTIES = {"displacement_error": ("Displacement uncertainty per reading", " mm"),
                  "stiffness_error": ("Stiffness uncertainty", ""), "error_bound": ("Bench uncertainty", ""),
                  "sigma": ("Measurement uncertainty", "")}
+ACTION_RANGES = {"structural_intervention": "Modeled displacement range if repaired",
+                 "sensor_correction": "Modeled displacement range if sensor corrected",
+                 "defer": "Modeled displacement range if deferred"}
+RANGE_BASES = {"before_pilot": "Action ranges use the model run before the pilot check.",
+               "pilot_qualified": "Action ranges include the modeled pilot and bench efficacy bounds."}
 
 
 def _number(value):
@@ -57,6 +63,84 @@ def _readings(fields):
     ) + "</dl>"
 
 
+def _interval(bounds):
+    if not bounds:
+        return "Unavailable"
+    return f"{bounds[0]:.6g}–{bounds[1]:.6g} mm"
+
+
+def _scene_details(trace, *, correction=False):
+    ranges = {} if correction else trace.get("model_ranges", {})
+    intervals = ranges.get("action_intervals_mm", {})
+    pilot = _pilot(trace)
+    measurement = pilot.get("values", {}).get("after_mm")
+    uncertainty = pilot.get("uncertainty", {}).get("displacement_error")
+    if _number(uncertainty):
+        uncertainty_text = f" · {_measurement(uncertainty, ' mm', uncertainty=True)} per reading"
+    else:
+        uncertainty_text = ""
+    outcome = trace.get("outcome") if ranges else None
+    if correction:
+        summary = "Reassessment pending" if trace.get("status") == "pending" else "Correction recorded"
+    else:
+        summary = outcome or "Unavailable"
+    reason = f'<p data-fork-reason>{_text(trace.get("reason"))}</p>' if outcome == "Cannot assess" else ""
+    basis = RANGE_BASES.get(ranges.get("basis"))
+    explanation = f'<p>{basis} Ranges show the 5th to 95th percentiles of modeled displacement.</p>' if basis else ""
+    variants = []
+    for envelope in ranges.get("pilot_envelopes", []):
+        flag = "Compatible" if envelope["compatible"] else "Not compatible"
+        variants.append(f"""<div class="fork-variant" data-compatible="{str(envelope['compatible']).lower()}">
+          <h4>{_text(envelope['model'])} <span>{flag}</span></h4>
+          {_readings([('Modeled before-pilot displacement', _interval(envelope['before'])),
+                      ('Modeled pilot reduction', _interval(envelope['reduction']))])}</div>""")
+    return f"""<div class="fork-actions">
+        <p class="fork-decision" data-fork-outcome>{_text(summary)}</p>{reason}
+        {_readings([('After-pilot reading', _measurement(measurement, ' mm') + uncertainty_text)])}
+        {_readings([(label, _interval(intervals.get(action))) for action, label in ACTION_RANGES.items()])}
+        {explanation}
+      </div>
+      <div class="fork-pilot"><h3>Pilot-compatible envelope by mechanical variant</h3>
+        {''.join(variants) or '<p>Unavailable</p>'}
+      </div>"""
+
+
+def _scene_snapshot(trace, *, correction=False):
+    ranges = {} if correction else trace.get("model_ranges", {})
+    measurement = _pilot(trace).get("values", {}).get("after_mm")
+    data = dict(intervals=ranges.get("action_intervals_mm", {}), reading=measurement if _number(measurement) else None,
+                outcome=trace.get("outcome") if ranges else None)
+    payload = escape(json.dumps(data, allow_nan=False), quote=True)
+    return f'<template data-fork-record="{payload}">{_scene_details(trace, correction=correction)}</template>'
+
+
+def _fork(history, controls):
+    pending = history.get("pending_decision")
+    entries = history["decisions"]
+    latest = pending or (entries[-1]["trace"] if entries else {})
+    return f"""<section class="fork" aria-labelledby="fork-title" data-fork>
+      <header><h2 id="fork-title">The Fork</h2>
+        <div class="fork-scrub" data-fork-controls hidden>
+          <label for="fork-position">Recorded timeline</label>
+          <input id="fork-position" type="range" min="0" max="0" value="0" step="1">
+          <output for="fork-position" data-fork-position></output>
+        </div></header>
+      <div class="fork-layout{' has-controls' if controls else ''}">
+        <figure class="fork-figure">
+          <div class="fork-viewport" data-fork-viewport>
+            <canvas data-fork-bridge aria-hidden="true"></canvas>
+            <canvas data-fork-overlay aria-hidden="true"></canvas>
+            <p class="fork-scale">Study bay · Modeled displacement exaggerated ×6,000<br>Illustrative geometry</p>
+            <p class="fork-unavailable" data-fork-unavailable hidden>Scene unavailable. Recorded ranges remain below.</p>
+          </div>
+          <figcaption>Action ranges and the after-pilot reading use separate markers.</figcaption>
+        </figure>
+        {controls}
+      </div>
+      <div class="fork-details" data-fork-details>{_scene_details(latest, correction=bool(pending))}</div>
+    </section>"""
+
+
 def _delta(previous, current):
     def values(row):
         return (row.get("values", {}).get("after_mm"), row.get("uncertainty", {}).get("displacement_error"),
@@ -96,15 +180,19 @@ def _decision(trace):
       {check}{link}
       {_readings([('After-pilot displacement', reading)])}
       {_evidence_details(trace)}
+      {_scene_snapshot(trace)}
     </article>"""
 
 
 def _correction(trace, parent, waiting):
     revision = _text(trace["revision"])
+    if not waiting:
+        trace = dict(trace, status="recorded")
     return f"""<article class="ledger-plate ledger-correction" id="correction-{revision}" tabindex="-1">
       <header><h2>Correction</h2><span>Revision {revision}</span></header>
       {f'<p class="ledger-reason">{_text(trace.get("reason"))}</p>' if waiting else ''}
       {_delta(_pilot(parent), _pilot(trace))}
+      {_scene_snapshot(trace, correction=True)}
     </article>"""
 
 
@@ -165,6 +253,7 @@ def render_ledger(history):
   <title>Decision ledger · SwarmMind</title>
   <link rel="stylesheet" href="/decision-ledger.css">
   <script type="module" src="/decision-ledger.js"></script>
+  <script type="module" src="/decision-fork.js"></script>
 </head>
 <body class="decision-ledger">
   <header class="ledger-top"><div class="ledger-wrap">
@@ -175,8 +264,8 @@ def render_ledger(history):
   <aside class="ledger-boundary" aria-label="Claim boundaries"><ul class="ledger-wrap">{boundary}</ul></aside>
   <main class="ledger-wrap">
     <header class="ledger-intro"><h1>Decision ledger</h1><p>Case <code>{_text(case['name'])}</code></p></header>
+    {_fork(history, controls)}
     <div class="ledger-desk">
-      {controls}
       <section class="ledger-timeline" aria-label="Recorded decisions and corrections">
         <nav class="ledger-index" aria-label="Select a record">{origin_link}
           <span data-ledger-links>{record_links(history)}</span></nav>

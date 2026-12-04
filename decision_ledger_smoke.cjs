@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
 const base = process.argv[2] || "http://127.0.0.1:8765";
+const noWebGL = process.env.CAUSALTWIN_NO_WEBGL === "1";
 const cases = [
   ["bay-defer", "0.88", "0.0035", "Defer", "measured target response conflicts with mechanical models"],
   ["bay-unchanged", "0.8075", "0.0035", "Recommendation unchanged", "The synthetic pilot is compatible under the declared protocol and repair passes the modeled checks"],
@@ -30,7 +31,17 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     const originalId = await original.getAttribute("id");
     const originalNode = await original.elementHandle();
     assert.equal(await original.locator("[data-outcome]").textContent(), "Repair");
-    assert.equal(await page.locator("canvas").count(), 0);
+    const fork = page.locator("[data-fork]");
+    const scene = fork.locator("[data-fork-details]");
+    const sceneOutcome = scene.locator("[data-fork-outcome]");
+    assert.equal(await sceneOutcome.textContent(), "Repair");
+    await fork.locator(`[data-fork-viewport][data-renderer='${noWebGL ? "canvas" : "webgl"}']`).waitFor();
+    await fork.locator(`[data-fork-viewport][data-drawn-stage="${originalId}"]`).waitFor();
+    const overlay = fork.locator("[data-fork-overlay]");
+    const initialPlot = await overlay.evaluate((canvas) => canvas.toDataURL());
+    assert.match(await scene.innerText(), /Modeled displacement range if repaired/);
+    assert.match(await scene.innerText(), /Pilot-compatible envelope by mechanical variant/);
+    assert.equal(await scene.locator('[data-compatible="true"]').count(), 1);
     assert.deepEqual(await page.getByRole("complementary", { name: "Claim boundaries" }).getByRole("listitem").allTextContents(),
       ["Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only"]);
 
@@ -40,20 +51,33 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     await page.getByText("Reassessment pending.", { exact: true }).waitFor();
     await page.getByText("Evidence delta", { exact: true }).waitFor();
     await page.getByRole("heading", { name: "Successor decision" }).waitFor({ state: "detached" });
+    assert.equal(await sceneOutcome.textContent(), "Reassessment pending");
     assert.equal(await original.evaluate((node) => node.outerHTML), originalHTML);
     hold.resolve();
 
     const successor = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Successor decision" }) });
     await successor.getByText(outcome, { exact: true }).waitFor();
     assert.equal(await successor.locator("[data-reason]").textContent(), reason);
+    assert.equal(await sceneOutcome.textContent(), outcome);
+    if (outcome === "Cannot assess") assert.equal(await scene.locator("[data-fork-reason]").textContent(), reason);
+    if (outcome === "Defer") assert.equal(await scene.locator('[data-compatible="true"]').count(), 0);
     assert.equal(await original.evaluate((node, initial) => node === initial, originalNode), true);
     assert.equal(await original.evaluate((node) => node.outerHTML), originalHTML);
 
     const afterRun = requests.length;
+    const slider = fork.getByRole("slider", { name: "Recorded timeline" });
+    await slider.focus();
+    await slider.press("Home");
+    assert.equal(await sceneOutcome.textContent(), "Repair");
+    assert.equal(await fork.getAttribute("data-stage"), originalId);
+    await page.waitForFunction((before) => document.querySelector("[data-fork-overlay]").toDataURL() === before, initialPlot);
+    await slider.press("End");
+    assert.equal(await sceneOutcome.textContent(), outcome);
     await successor.getByRole("link", { name: /^Based on decision / }).click();
     assert.equal(new URL(page.url()).hash, `#${originalId}`);
     await page.getByRole("navigation", { name: "Select a record" }).getByRole("link", { name: "Correction 2" }).click();
     assert.equal(new URL(page.url()).hash, "#correction-2");
+    assert.equal(await sceneOutcome.textContent(), "Correction recorded");
     const finalId = await successor.getAttribute("id");
     await page.locator(`.ledger-index a[href="#${finalId}"]`).click();
     assert.equal(new URL(page.url()).hash, `#${finalId}`);
@@ -67,12 +91,44 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
   }
 }
 
+async function checkGraphicsFailure(browser) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => { throw new Error("Graphics unavailable"); };
+  });
+  try {
+    assert((await page.goto(`${base}/decision-history?case=bay-a`)).ok());
+    await page.getByText("Scene unavailable. Recorded ranges remain below.").waitFor();
+    assert.equal(await page.locator("[data-fork-outcome]").textContent(), "Repair");
+    assert(await page.getByRole("button", { name: "Reassess" }).isEnabled());
+    await page.getByRole("link", { name: "Original decision" }).click();
+    assert(new URL(page.url()).hash.startsWith("#decision-"));
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkContextLoss(browser) {
+  const page = await browser.newPage();
+  try {
+    assert((await page.goto(`${base}/decision-history?case=bay-a`)).ok());
+    await page.locator('[data-fork-viewport][data-renderer="webgl"][data-drawn-stage]').waitFor();
+    await page.locator('[data-fork-bridge]').dispatchEvent("webglcontextlost");
+    await page.locator('[data-fork-viewport][data-renderer="canvas"][data-drawn-stage]').waitFor();
+    assert.equal(await page.locator("[data-fork-outcome]").textContent(), "Repair");
+  } finally {
+    await page.close();
+  }
+}
+
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CAUSALTWIN_CHROMIUM || undefined,
-    args: process.env.CAUSALTWIN_NO_WEBGL === "1" ? ["--disable-webgl"] : [] });
+    args: noWebGL ? ["--disable-webgl"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] });
   try {
     for (const [index, demo] of cases.entries()) await checkLedger(browser, demo, index);
-    console.log("Ledger passed in Edge: all four outcomes, pending, exact reasons, original record and read-only selection.");
+    if (!noWebGL) await checkContextLoss(browser);
+    await checkGraphicsFailure(browser);
+    console.log(`Fork and ledger passed in Edge (${noWebGL ? "Canvas" : "WebGL"}): all four outcomes, pending, exact reasons, read-only scrubbing and graphics failure isolation.`);
   } finally {
     await browser.close();
   }

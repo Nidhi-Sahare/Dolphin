@@ -80,6 +80,7 @@ def reassess(store, name):
         return "no_pending_job"
     try:
         inputs = _inputs(job)
+        inputs["configuration"]["include_model_ranges"] = True
         if job["previous"]:
             previous = json.loads(job["previous"]["result"])["decision"]
             if previous.get("outcome") != "Cannot assess":

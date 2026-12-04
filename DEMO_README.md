@@ -26,7 +26,9 @@ $ledgerDb = Join-Path $env:TEMP ('swarmmind-ledger-' + [guid]::NewGuid() + '.sql
 
 Open `http://127.0.0.1:8765/decision-history?case=bay-a` in Edge. The ledger displays the original decision and any recorded corrections and successors. Enter a corrected after-pilot reading and uncertainty, then choose **Reassess**. The pending correction is stored before the worker evaluates it. Record links move within the page. `/decision-history/viewer?case=bay-a` opens the previous read-only study-bay view.
 
-The ledger uses local HTML, CSS and JavaScript and runs with WebGL disabled. To run `decision_ledger_smoke.cjs`, use a local Playwright installation and set `CAUSALTWIN_CHROMIUM` to the Edge executable. Register `bay-defer`, `bay-unchanged`, `bay-invalid` and `bay-missing` in separate scopes in a fresh database before starting the server. Set `CAUSALTWIN_NO_WEBGL=1` to run the check with WebGL disabled.
+The Fork shows recorded modeled displacement ranges by action. The separate pilot marker shows the measured after-pilot reading. The figure exaggerates plotted displacement by ×6,000 and uses illustrative geometry. The pilot check compares before-pilot displacement and pilot reduction with per-variant envelopes, using the compatibility flags saved by the planner. Use the timeline to scrub the scene locally. Create a fresh database to see the ranges. The Fork shows unavailable for records created before range capture.
+
+The ledger uses local HTML, CSS and JavaScript and falls back to Canvas if WebGL is unavailable. To run `decision_ledger_smoke.cjs`, use a local Playwright installation and set `CAUSALTWIN_CHROMIUM` to the Edge executable. Register `bay-a`, `bay-defer`, `bay-unchanged`, `bay-invalid` and `bay-missing` in separate scopes in a fresh database before starting the server. Set `CAUSALTWIN_NO_WEBGL=1` to run the check with WebGL disabled. The local tag `swarmmind-layer-1-known-good` identifies the Layer 1 fallback.
 
 ## Transfer decision replay
 

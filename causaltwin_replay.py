@@ -97,6 +97,7 @@ def replay_panel(panel, request, configuration):
 
     result = acquire_transfer(primary, current_instruments, collect=collect, pilot_protocol=pilot_protocol,
                               require_target=stage == "target", previous_action=configuration.get("previous_action"),
+                              include_model_ranges=configuration.get("include_model_ranges", False),
                               **current_context)
     transfer = result["transfer"]
     option = provisional["analysis"]["alternatives"][provisional["decision"]]
@@ -108,7 +109,7 @@ def replay_panel(panel, request, configuration):
         receipts = [asdict(item) for item in current_context["snapshot"].receipts
                     if item.acquisition == pilot.acquisition]
         pilot_provenance = dict(instrument=asdict(binding.instrument) if binding else None, receipts=receipts)
-    return dict(
+    record = dict(
         version=1, inputs=request, scenario=panel["label"],
         initial=dict(decision=provisional["decision"], label=ACTIONS[provisional["decision"]],
                      diagnosis=provisional["diagnosis"], posterior=provisional["posterior"],
@@ -127,3 +128,6 @@ def replay_panel(panel, request, configuration):
                          reliability=result["analysis"]["settings"], synthetic=True, fixed_causal_model=True,
                          full_dose_safety_established=False),
     )
+    if "modeled_displacement" in result:
+        record["model_ranges"] = dict(result["modeled_displacement"], pilot_envelopes=transfer["compatibility"])
+    return record

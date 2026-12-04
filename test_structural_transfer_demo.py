@@ -26,7 +26,7 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
         original_bytes = encode(db.execute("SELECT * FROM decisions WHERE id = ?", (original["id"],)).fetchone())
     unrelated = store.history("bridge-b")
     withheld = store.history("withheld")
-    assert original["result"] == json.loads(json.dumps(
+    assert {key: value for key, value in original["result"].items() if key != "model_ranges"} == json.loads(json.dumps(
         calculate_replay({"scenario": "consistent", "stage": "target"})
     ))
     assert original["result"]["decision"]["action"] == "structural_intervention"

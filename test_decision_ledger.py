@@ -1,11 +1,14 @@
 from html import escape
 import json
+import sqlite3
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import pytest
 
 import structural_transfer_demo as demo
+import causaltwin_transfer as transfer
+from causaltwin_replay import PANELS, calculate_replay, replay_configuration, replay_panel
 from decision_ledger import render_ledger
 from structural_evidence_store import StructuralEvidenceStore
 from test_structural_history_page import evidence_store, fetch, live_server
@@ -36,7 +39,7 @@ def test_ledger_reassesses_through_the_existing_workflow(evidence_store, monkeyp
     with live_server(evidence_store.path) as base:
         html, _ = fetch(base, PATH)
         assert 'data-outcome>Repair<' in html
-        assert '<canvas' not in html
+        assert 'data-fork-details' in html
         queued = json.loads(fetch(base, CORRECT, dict(case="bay-a", after_mm=reading, uncertainty=uncertainty))[0])
         assert queued["pending_revision"] == 2
         assert "Corrected evidence is awaiting reassessment" in queued["updates"]
@@ -116,3 +119,67 @@ def test_mutations_use_only_the_configured_local_store(evidence_store):
         with other_database.value as response:
             assert response.code == 400
         assert evidence_store.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("case", ["consistent", "conflict", "unresolved"])
+def test_snapshot_uses_the_already_computed_model_ranges(case, monkeypatch):
+    before, qualified = [], []
+    boundary, reliable = transfer.acquire_with_boundary, transfer.plan_reliable
+
+    def capture_boundary(*args, **kwargs):
+        report = boundary(*args, **kwargs)
+        before.append(report["analysis"])
+        return report
+
+    def capture_qualified(*args, **kwargs):
+        report = reliable(*args, **kwargs)
+        qualified.append(report)
+        return report
+
+    request = dict(scenario=case, stage="target")
+    expected = calculate_replay(request)
+    monkeypatch.setattr(transfer, "acquire_with_boundary", capture_boundary)
+    monkeypatch.setattr(transfer, "plan_reliable", capture_qualified)
+    actual = replay_panel(PANELS[case], request, dict(replay_configuration(), include_model_ranges=True))
+    ranges = actual.pop("model_ranges")
+    assert actual == expected
+    assert len(before) == 1
+    assert len(qualified) == (1 if case == "consistent" else 0)
+    assert ranges["basis"] == ("pilot_qualified" if qualified else "before_pilot")
+    assert ranges["pilot_envelopes"] == expected["transfer"]["compatibility"]
+    analysis = (qualified or before)[0]
+    for action, interval in ranges["action_intervals_mm"].items():
+        option = analysis["alternatives"][action]["predictions_known_only"]["clean_displacement_mm"]
+        assert interval == option["counterfactual"]["interval90"]
+
+
+def test_old_record_ranges_stay_unavailable_after_publishing_new_decision(tmp_path, monkeypatch):
+    store = StructuralEvidenceStore(tmp_path / "legacy.sqlite", create=True)
+
+    def legacy_output(panel, request, config):
+        return replay_panel(panel, request, dict(config, include_model_ranges=False))
+
+    with monkeypatch.context() as scoped:
+        scoped.setattr(demo, "replay_panel", legacy_output)
+        assert demo.register(store, "bay-a", "scope") == "published"
+
+    [legacy] = store.list_decisions("bay-a")
+    assert "model_ranges" not in legacy["trace"]
+    with sqlite3.connect(store.path) as db:
+        previous_bytes = db.execute("SELECT * FROM decisions WHERE id = ?", (legacy["id"],)).fetchone()
+    with live_server(store.path) as base:
+        before_html, _ = fetch(base, PATH)
+        assert 'Modeled displacement range if repaired</dt><dd>Unavailable</dd>' in before_html
+        assert 'data-fork-outcome>Unavailable<' in before_html
+        queued = json.loads(fetch(base, CORRECT, dict(case="bay-a", after_mm="0.88", uncertainty="0.004"))[0])
+        fetch(base, RUN, dict(case="bay-a", revision=queued["pending_revision"]))
+        page, _ = fetch(base, PATH)
+        assert 'Modeled displacement range if repaired</dt><dd>Unavailable</dd>' in page
+        assert 'data-compatible="false"' in page
+
+    original, successor = store.list_decisions("bay-a")
+    assert original == legacy
+    assert successor["trace"]["model_ranges"] == successor["result"]["model_ranges"]
+    assert successor["trace"]["model_ranges"]["basis"] == "before_pilot"
+    with sqlite3.connect(store.path) as db:
+        assert db.execute("SELECT * FROM decisions WHERE id = ?", (legacy["id"],)).fetchone() == previous_bytes

@@ -23,6 +23,7 @@ PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css")
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
          "/decision-ledger.css": ("decision-ledger.css", "text/css"),
          "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
+         "/decision-fork.js": ("decision-fork.js", "text/javascript"),
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
 HISTORY_NAVIGATION = b'<a href="/decision-history/open">Decision history</a>'
 HISTORY_ACTIONS = {"/api/decision-history/correct", "/api/decision-history/run"}
