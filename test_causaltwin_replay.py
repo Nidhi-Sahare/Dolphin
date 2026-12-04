@@ -9,10 +9,12 @@ from urllib.request import Request, urlopen
 import pytest
 
 import causaltwin_replay as replay
+from causaltwin_boundary import commitment
 from export_transfer_replay_fixtures import export
 from test_causaltwin_server import server
 
 CASES = {"consistent": "benign_target", "conflict": "hidden_bench_bias", "unresolved": "imprecise_target"}
+ROUNDING_TOLERANCE = 1e-12
 
 
 def inputs(scenario, stage):
@@ -27,7 +29,24 @@ def post(server, payload):
 
 
 def test_export_contains_only_observable_fixture_fields():
-    assert json.loads(json.dumps(export())) == replay.PANELS
+    exported = json.loads(json.dumps(export()))
+    expected = json.loads(json.dumps(replay.PANELS))
+    for panels in (exported, expected):
+        for panel in panels.values():
+            observations = [replay.Acquisition(**row) for row in panel["primary"]]
+            observations.extend(replay.observation(row) for row in panel["replies"].values() if row is not None)
+            by_acquisition = {row.acquisition: row for row in observations}
+            for receipt in panel["receipts"]:
+                assert receipt.pop("digest") == commitment(by_acquisition[receipt["acquisition"]], receipt["captured_at"])
+
+    # Across numerical backends, only these observable floating-point fields may round differently.
+    for panel in expected.values():
+        primary_reference = next(row for row in panel["primary"] if row["channel"] == "reference")
+        for row, field in ((primary_reference, "value"), (panel["replies"]["audit_reference"][1], "value"),
+                           (panel["replies"]["target_pilot"][1], "before_mm"),
+                           (panel["replies"]["target_pilot"][1], "after_mm")):
+            row[field] = pytest.approx(row[field], abs=ROUNDING_TOLERANCE, rel=0)
+    assert exported == expected
     assert all(set(panel) == {"label", "primary", "instruments", "offers", "replies", "calibration",
                                "receipts", "now", "max_age", "revoked", "blocked", "withdrawn"}
                for panel in replay.PANELS.values())
@@ -68,7 +87,21 @@ def test_target_stage_matches_archived_planner_trace(scenario):
     assert after["initial"]["decision"] == original["decisions"]["boundary"]
     assert after["decision"]["action"] == original["decisions"]["transfer"]
     assert after["decision"]["acquisition_cost"] == original["acquisition_cost"]["transfer"]
-    assert after["transfer"] == original["transfer"]
+    archived = original["transfer"]
+    for check in archived["compatibility"]:
+        for field in ("before", "reduction"):
+            check[field] = pytest.approx(check[field], abs=ROUNDING_TOLERANCE, rel=0)
+    if "predicted_repair_loss" in archived:
+        archived["predicted_repair_loss"] = pytest.approx(archived["predicted_repair_loss"],
+                                                        abs=ROUNDING_TOLERANCE, rel=0)
+    assert after["transfer"] == archived
+    if scenario == "consistent":
+        assert after["decision"]["outcome"] == "Repair"
+        assert after["decision"]["conflict"] == "none"
+    else:
+        assert after["decision"]["outcome"] == "Defer"
+        assert after["decision"]["reason"] == archived["reasons"][0]
+        assert after["decision"]["conflict"] == ("bench-vs-target" if scenario == "conflict" else "none")
     observation = after["target"]["observation"]
     assert observation == {key: value for key, value in after["transfer"]["evidence"][0].items()
                            if key != "dependencies"}
