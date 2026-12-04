@@ -87,20 +87,43 @@ dialog { color: inherit; background: #111c2a; width: min(97vw, 1080px); max-heig
 dialog::backdrop { background: #060b14c9; }
 .receipt-header, .receipt-tools { position: sticky; background: #141f2d; padding: .7rem 1rem; z-index: 1; }
 .receipt-header { top: 0; border-bottom: 1px solid var(--line); }
-.receipt-tools { bottom: 0; border-top: 1px solid var(--line); }
-.receipt-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); }
+.receipt-tools { bottom: 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.recheck-conclusion { padding: .8rem 1rem; background: #1b2a39; border-bottom: 1px solid var(--line); }
+.recheck-conclusion h3 { width: fit-content; color: var(--accent); margin-bottom: .25rem; }
+.later-recommendation { border-top: 1px solid #41576a; margin-top: .6rem; padding-top: .5rem; }
+.receipt-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); overflow-wrap: anywhere; }
 .receipt-pair section { padding: .8rem 1rem; min-width: 0; }
 .receipt-pair section + section { border-left: 1px solid var(--line); }
 .receipt-pair h3 { margin-top: .8rem; color: var(--accent); }
 .receipt-pair p, .receipt-pair table { margin-top: .24rem; }
+.receipt-pair details { border-top: 1px solid var(--line); margin-top: .7rem; padding-top: .55rem; }
+.receipt-pair summary { font-weight: 600; }
 .receipt-pair ul { padding-left: 1.1rem; margin: .3rem 0; }
-.receipt-pair table { width: 100%; font-size: .9rem; border-collapse: collapse; }
+.receipt-pair table { width: 100%; table-layout: fixed; font-size: .9rem; border-collapse: collapse; }
 .receipt-pair td, .receipt-pair th { padding: .19rem; border-bottom: 1px solid var(--line); text-align: left; }
+.receipt-pair th:last-child { width: 17%; }
 .inspector-readings { margin-block: .4rem; }
 .inspector-readings div { display: flex; justify-content: space-between; gap: .3rem; }
 .inspector-readings dd { margin: 0; }
+@media (max-width: 840px) {
+  .receipt-pair { grid-template-columns: minmax(0, 1fr); }
+  .receipt-pair section + section { border-left: 0; border-top: 1px solid var(--line); }
+}
 @media (max-width: 760px) {
   .evidence-views { grid-template-columns: 1fr; }
   .decision { align-items: start; flex-direction: column; }
-  body { padding-bottom: 125px; }
+  body { padding-bottom: 0; }
+  .claim { position: static; margin-top: 1rem; }
+}
+@media (max-width: 420px) {
+  .masthead { gap: .65rem; }
+  .evidence-panel { padding-inline: .65rem; }
+  .graph-guide, .graph-relationship { grid-template-columns: minmax(0, .75fr) minmax(104px, 1.15fr) minmax(0, 1.05fr); }
+  .graph-node { display: block; align-content: center; font-size: .78rem; overflow-wrap: anywhere; }
+  .graph-edge { padding-inline: 3px; }
+  #dose-chart { --dose-gutter: 2.4rem; --value-gutter: 5.4rem; }
+  .dose-reading, .upper-heading { padding-left: .4rem; }
+  .picker-menu select { max-width: 100%; }
+  .receipt-pair section, .recheck-conclusion, .receipt-header, .receipt-tools { padding-inline: .75rem; }
+  .receipt-pair table { font-size: .8rem; }
 }

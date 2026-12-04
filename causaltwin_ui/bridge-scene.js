@@ -369,6 +369,9 @@ function mount(root) {
   let asset = "";
   let mode = "orbit";
   let view, goal, camera, drag, framing = null, frame = 0;
+  const spanFraming = root.dataset.cameraFraming === "bridge-span";
+  const initialPitch = spanFraming ? .22 : .40;
+  const bridgeHeight = spanFraming ? .94 : .64;
 
   function fit(component, angle, pitch) {
     const aspect = Math.max(.35, canvas.clientWidth / Math.max(canvas.clientHeight, 1));
@@ -388,7 +391,7 @@ function mount(root) {
       const offset = sub(point,target);
       distance = Math.max(distance,
         Math.abs(dot(offset,right))*focal/(aspect*.82) - dot(offset,forward),
-        Math.abs(dot(offset,up))*focal/(component ? .53 : .64) - dot(offset,forward));
+        Math.abs(dot(offset,up))*focal/(component ? .53 : bridgeHeight) - dot(offset,forward));
     }
     // Keep neighbouring members visible when inspecting a small assembly.
     if (component) distance = Math.max(distance, Math.min(18, 15 / aspect));
@@ -495,7 +498,7 @@ function mount(root) {
     } else if (selected) closeInspector();
   });
 
-  view = fit(null,-.43,.40);
+  view = fit(null,-.43,initialPitch);
   goal = view.slice();
   if (!draw) {
     placeholder.hidden = false;
@@ -518,7 +521,7 @@ function mount(root) {
   root.querySelector("[data-camera-tools]").hidden = false;
   root.querySelector("[data-reset]").addEventListener("click", () => {
     framing = null;
-    goal = fit(null,-.43,.40);
+    goal = fit(null,-.43,initialPitch);
     invalidate();
   });
 

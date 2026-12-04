@@ -35,7 +35,7 @@
           <div id="dose-chart"></div>
         </section>
       </div>
-        <section data-bridge aria-label="Illustrative bridge">
+        <section data-bridge data-camera-framing="bridge-span" aria-label="Illustrative bridge">
           <div class="drawing">
             <canvas tabindex="0" aria-label="Interactive illustrative bridge. Arrow keys orbit. Plus and minus zoom." ></canvas>
             <p class="drawing-fallback" hidden>Bridge drawing unavailable. Use the component controls to inspect the study bay.</p>
@@ -73,6 +73,7 @@
     <header class="receipt-header"><h2 id="receipt-title">Decision receipt</h2>
       <form method="dialog"><button aria-label="Close decision receipt">Close</button></form>
     </header>
+    <section id="recheck-conclusion" class="recheck-conclusion" hidden></section>
     <div class="receipt-pair"><section id="original-receipt"></section><section id="recheck" hidden></section></div>
     <footer class="receipt-tools"><button id="recheck-open" type="button" hidden>View later recheck</button>
       <button id="receipt-export" type="button">Export receipt</button>

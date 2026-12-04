@@ -31,6 +31,17 @@ function labeledLines(rows) {
   return rows.map(([label, value]) => node("p", label + " · " + value));
 }
 
+function disclosure(label, ...contents) {
+  const details = node("details");
+  details.append(node("summary", label), ...contents);
+  return details;
+}
+
+function upperBound(option) {
+  const upper = option?.reference_mm?.high;
+  return Number.isFinite(upper) ? fixed(upper) + " mm" : "Unavailable";
+}
+
 function provenance(ids, readings, events) {
   const list = node("ul");
   for (const id of new Set(ids)) {
@@ -199,8 +210,11 @@ async function start() {
     const historical = record !== latest;
     $("decision-context").textContent = historical
       ? "Recorded decision · Latest decision: " + latest.decision.outcome : "Latest decision";
-    $("outcome").textContent = decision.outcome;
-    $("reason").textContent = decision.reason;
+    const repairDose = decision.selection?.action === repair && decision.selection.qualifies
+      ? decision.selection.dose : null;
+    $("outcome").textContent = repairDose === null ? decision.outcome : decision.outcome + " · dose " + fixed(repairDose, 2);
+    $("reason").textContent = repairDose === null ? decision.reason
+      : "This was the smallest tested repair dose that met both modeled targets.";
     const index = replayStops.findIndex(([item]) => item === selected);
     $("advance").disabled = index === replayStops.length - 1;
     $("advance").textContent = $("advance").disabled ? "Latest evidence reached" : "Advance evidence →";
@@ -248,27 +262,33 @@ async function start() {
       node("p", (historical ? "Recorded decision" : "Latest decision") + " · " + stopLabels.get(selected), "eyebrow"),
       node("h2", decision.outcome + (active ? " · dose " + fixed(selection.dose, 2) : "")),
       ...(superseded ? [node("p", "Recommended at the time · Superseded by later evidence")] : []),
-      ...labeledLines([
-        ["Evidence batch", selected.batch_id],
-        ["Planning reading", decision.target_reading + " · t=" + decision.target_time],
-        ...readingRows(readings.get(decision.target_reading)),
-      ]),
+      ...(active ? labeledLines([["Modeled reference upper bound", upperBound(selection)]]) : []),
       node("h3", "Recorded reason"), node("p", decision.reason),
-      node("h3", "Modeled results at tested doses"), comparisonTable(decision.alternatives),
-      node("h3", "Uncertainty rule"), node("p", protocol?.uncertainty_rule ?? "Unavailable"),
-      node("h3", "What could change this decision?"),
-      node("p", active
-        ? "Dose " + fixed(selection.dose, 2) + " can stop qualifying if the modeled reference upper bound exceeds " +
-          fixed(protocol.reference_target_mm) + " mm, either discrepancy extreme exceeds " +
-          fixed(protocol.absolute_discrepancy_target_mm) + " mm in magnitude, or later matched evidence withdraws support for the link."
-        : "The planner needs a supported tested dose whose worst-case bounds meet both targets to recommend that intervention."),
-      node("h3", "Evidence references"),
-      provenance([decision.target_reading, ...decision.alternatives.flatMap((option) => option.evidence)], readings, events),
+      disclosure("Modeled results at tested doses", comparisonTable(decision.alternatives)),
+      disclosure("Evidence references and readings",
+        ...labeledLines([
+          ["Evidence batch", selected.batch_id],
+          ["Planning reading", decision.target_reading + " · t=" + decision.target_time],
+          ...readingRows(readings.get(decision.target_reading)),
+        ]),
+        provenance([decision.target_reading, ...decision.alternatives.flatMap((option) => option.evidence)], readings, events)),
+      disclosure("Operating conditions and decision rules",
+        node("p", protocol?.scope ?? "Unavailable"),
+        node("h3", "Uncertainty rule"), node("p", protocol?.uncertainty_rule ?? "Unavailable"),
+        node("h3", "Comparison rule"), node("p", protocol?.comparison_rule ?? "Unavailable"),
+        node("h3", "What could change this decision?"),
+        node("p", active
+          ? "Dose " + fixed(selection.dose, 2) + " can stop qualifying if the modeled reference upper bound exceeds " +
+            fixed(protocol.reference_target_mm) + " mm, either discrepancy extreme exceeds " +
+            fixed(protocol.absolute_discrepancy_target_mm) + " mm in magnitude, or later matched evidence withdraws support for the link."
+          : "The planner needs a supported tested dose whose worst-case bounds meet both targets to recommend that intervention.")),
       ...(historical && active && !available ? [node("p", "A same-dose recheck was not recorded for this decision.")] : []),
     );
     $("recheck").hidden = true;
+    $("recheck-conclusion").hidden = true;
     $("recheck-open").hidden = !available;
     receipt.showModal();
+    receipt.scrollTop = 0;
   }
 
   function showRecheck() {
@@ -279,37 +299,44 @@ async function start() {
     const option = check.checked_option;
     const protocol = check.protocol;
     const content = $("recheck");
-    const details = node("details");
-    details.append(
-      node("summary", "Matched intervention and readings"),
-      provenance(check.revisions.flatMap((revision) => revision.evidence), readings, events),
-    );
+    const conclusion = $("recheck-conclusion");
+    const earlier = "Dose " + fixed(option.dose, 2) + (check.original_option.qualifies ? " qualified earlier." : " did not qualify earlier.");
+    const support = option.edge_state === "withdrawn" ? "Later evidence withdrew support for the link." :
+      option.qualifies ? "The dose still qualifies against both modeled targets." : "The dose no longer qualifies against both modeled targets.";
+    const bound = !option.reference_mm && check.original_option.reference_mm
+      ? "The modeled upper bound became unavailable." : "Later modeled upper bound: " + upperBound(option) + ".";
+    const heading = node("h3", "Later recheck");
+    heading.tabIndex = -1;
+    const recommendation = node("div", null, "later-recommendation");
+    recommendation.append(node("strong", "Later planner recommendation"),
+      node("p", later ? later.outcome + " · " + later.reason : "Unavailable"));
+    conclusion.replaceChildren(heading, node("p", [earlier, support, bound].join(" ")), recommendation);
+    conclusion.hidden = false;
     content.replaceChildren(
-      node("p", "Later recheck", "eyebrow"),
+      node("p", "Fixed-dose recheck", "eyebrow"),
       node("h2", actionNames[option.action] + " · dose " + fixed(option.dose, 2)),
-      node("p", option.qualifies ? "Same dose still qualifies" : "Same dose no longer qualifies"),
-      ...labeledLines([
-        ["Evidence batch that revised the link", check.later_batch + " · " +
-          check.revisions.map((revision) => revision.evidence[0]).filter(Boolean).join(", ")],
-        ["Fixed planning reading", check.target_reading + " · t=" + check.target_time],
-        ["Fixed reference target", "≤ " + fixed(protocol.reference_target_mm) + " mm"],
-        ["Fixed absolute discrepancy target", "≤ " + fixed(protocol.absolute_discrepancy_target_mm) + " mm"],
-        ["Modeled independent displacement", interval(option.reference_mm)],
-        ["Recorded later matched effect", interval(option.effect_mm)],
-      ]),
-      node("h3", "Recorded reason for this dose"), node("p", option.reason),
-      node("h3", "Evidence that revised the link"),
-      ...check.revisions.map((revision) => node("p",
-        stateNames[revision.from_state] + " → " + stateNames[revision.state])),
-      details,
-      node("h3", "Later planner recommendation"),
-      node("p", later ? later.outcome + " · " + later.reason : "Unavailable"),
-      node("h3", "Fixed rules and operating point"),
-      node("p", protocol.scope), node("p", protocol.uncertainty_rule),
+      ...labeledLines([["Modeled reference upper bound", upperBound(option)]]),
+      disclosure("Evidence behind the recheck",
+        node("p", option.reason),
+        ...labeledLines([
+          ["Evidence batch that revised the link", check.later_batch],
+          ["Recorded later matched effect", interval(option.effect_mm)],
+        ]),
+        ...check.revisions.map((revision) => node("p",
+          stateNames[revision.from_state] + " → " + stateNames[revision.state])),
+        provenance(check.revisions.flatMap((revision) => revision.evidence), readings, events)),
+      disclosure("Fixed conditions and rules",
+        ...labeledLines([
+          ["Fixed planning reading", check.target_reading + " · t=" + check.target_time],
+          ["Fixed reference target", "≤ " + fixed(protocol.reference_target_mm) + " mm"],
+          ["Fixed absolute discrepancy target", "≤ " + fixed(protocol.absolute_discrepancy_target_mm) + " mm"],
+        ]),
+        node("p", protocol.scope), node("p", protocol.uncertainty_rule)),
     );
     content.hidden = false;
-    content.querySelector("h2").tabIndex = -1;
-    content.querySelector("h2").focus({ preventScroll: true });
+    $("recheck-open").hidden = true;
+    receipt.scrollTop = 0;
+    heading.focus({ preventScroll: true });
   }
 
   function exportReceipt() {

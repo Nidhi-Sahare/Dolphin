@@ -59,13 +59,14 @@ async function walkthrough() {
     };
     const go = async () => {
       const initialRequests = requests.length;
+      const historyResponse = page.waitForResponse((response) => response.url().endsWith("/api/investigate/replay"));
       assert((await page.goto(base + "/investigate")).ok());
       await page.locator(`[data-bridge][data-renderer="${webgl ? "webgl" : "canvas"}"]`).waitFor();
       await page.locator("#workspace:not([inert])").waitFor();
       await page.waitForLoadState("networkidle");
       assert.equal(requests.slice(initialRequests).filter((url) => url.endsWith("/api/investigate/replay")).length, 1);
       assert(requests.slice(initialRequests).every((url) => !url.includes("/ai01")));
-      return requests.length;
+      return { requests: requests.length, records: await (await historyResponse).json() };
     };
 
     const baseline = await go();
@@ -79,6 +80,8 @@ async function walkthrough() {
     await verifyProductCopy();
     await page.keyboard.press("Escape");
     const bridge = page.locator("[data-bridge] canvas");
+    const bay = page.locator("[data-bay-marker]");
+    const initialBay = await bay.boundingBox();
     const box = await bridge.boundingBox();
     await page.mouse.move(box.x + box.width * .27, box.y + box.height * .52);
     await page.mouse.down();
@@ -86,8 +89,12 @@ async function walkthrough() {
     await page.mouse.up();
     await page.getByRole("button", { name: "Zoom in" }).click();
     await page.getByRole("button", { name: "Reset view" }).click();
-    await page.locator("[data-bay-marker]").click();
-    assert.equal(await page.locator("[data-bay-marker]").getAttribute("aria-pressed"), "true");
+    await page.waitForFunction(({ x, y }) => {
+      const marker = document.querySelector("[data-bay-marker]").getBoundingClientRect();
+      return Math.abs(marker.x - x) < 1 && Math.abs(marker.y - y) < 1;
+    }, initialBay);
+    await bay.click();
+    assert.equal(await bay.getAttribute("aria-pressed"), "true");
     assert.match(await page.locator("[data-inspector-content]").innerText(), /Recorded independent reference\s+0\.928 ± 0\.001 mm/);
     await verifyProductCopy();
     await page.getByRole("button", { name: "Close component inspector" }).click();
@@ -96,7 +103,8 @@ async function walkthrough() {
     await page.getByRole("button", { name: "Close component inspector" }).click();
 
     await get("advance").click();
-    await verifyState("Repair", /Supported$/);
+    await verifyState("Repair · dose 0.50", /Supported$/);
+    assert.equal(await get("reason").innerText(), "This was the smallest tested repair dose that met both modeled targets.");
     assert.equal(await get("decision-context").textContent(), "Recorded decision · Latest decision: Defer");
     const target = page.locator(".target-line");
     assert.equal(await target.innerText(), "Target 0.800 mm");
@@ -127,25 +135,33 @@ async function walkthrough() {
 
     const repairStop = page.getByRole("button", { name: "Matched trials" });
     await repairStop.press("Enter");
-    await verifyState("Repair", /Supported$/);
+    await verifyState("Repair · dose 0.50", /Supported$/);
     await get("receipt-open").press("Enter");
     const receipt = get("original-receipt");
     const before = await receipt.innerText();
+    const savedRepair = baseline.records.find(({ decision }) => decision?.outcome === "Repair");
     assert.match(before, /Recorded decision · Matched trials/i);
     await verifyProductCopy();
     assert.match(before, /Recommended at the time · Superseded by later evidence/);
-    assert.match(before, /Recorded reason\s+Lowest worst-case loss/);
-    assert.match(before, /What could change this decision\?/);
-    await get("recheck-open").click();
+    assert.match(before, /Modeled reference upper bound · 0\.749 mm/);
+    assert.equal(await receipt.locator("h3").first().locator("+ p").textContent(), savedRepair.decision.reason);
+    assert.equal(await receipt.locator("details[open]").count(), 0);
+    await get("recheck-open").press("Enter");
     assert.equal(await receipt.innerText(), before);
-    const check = await get("recheck").innerText();
-    assert.match(check, /Repair · dose 0\.50\s+Same dose no longer qualifies/);
-    assert.match(check, /Later recheck[\s\S]*batch-52[\s\S]*anchor[\s\S]*0\.800 mm/i);
+    const conclusion = get("recheck-conclusion");
+    assert.match(await conclusion.innerText(), /Dose 0\.50 qualified earlier\. Later evidence withdrew support for the link\. The modeled upper bound became unavailable\./);
+    assert((await conclusion.boundingBox()).y < (await receipt.boundingBox()).y);
+    const recheck = get("recheck");
+    const check = await recheck.innerText();
+    assert.match(check, /Repair · dose 0\.50\s+Modeled reference upper bound · Unavailable/);
     await verifyProductCopy();
-    assert.match(check, /Modeled independent displacement · Unavailable/);
-    assert.match(check, /batch-52 · intervention-50/);
-    assert.match(check, /Supported → Withdrawn[\s\S]*Later planner recommendation\s+Defer/);
+    assert.match(await conclusion.locator(".later-recommendation").innerText(), /Later planner recommendation\s+Defer/);
+    assert.equal(await get("receipt").locator("details[open]").count(), 0);
     await screenshot("edge-receipt-and-recheck.png");
+    await recheck.getByText("Evidence behind the recheck", { exact: true }).press("Enter");
+    assert.match(await recheck.innerText(), /batch-52[\s\S]*Supported → Withdrawn[\s\S]*intervention-50/);
+    await recheck.getByText("Fixed conditions and rules", { exact: true }).press("Enter");
+    assert.match(await recheck.innerText(), /anchor[\s\S]*0\.800 mm/);
     const downloadStarted = page.waitForEvent("download");
     await get("receipt-export").click();
     const download = await downloadStarted;
@@ -158,15 +174,45 @@ async function walkthrough() {
     assert.equal(exported.recorded_recheck.checked_option.dose, .5);
     assert.equal(exported.recorded_recheck.revisions[0].evidence[0], "intervention-50");
     assert.equal(exported.later_planner_decision.outcome, "Defer");
-    assert.equal(requests.length - baseline, 0, JSON.stringify(requests.slice(baseline)));
+    assert.deepEqual(exported.original, savedRepair);
+    const savedRecheck = baseline.records.at(-1).rechecks[0];
+    assert.deepEqual(exported.recorded_recheck, savedRecheck);
+    assert.equal(requests.length - baseline.requests, 0, JSON.stringify(requests.slice(baseline.requests)));
 
     const afterReload = await go();
     await repairStop.press("Enter");
     await get("receipt-open").press("Enter");
     assert.equal(await receipt.innerText(), before);
     await get("recheck-open").click();
-    assert.equal(await get("recheck").innerText(), check);
-    assert.equal(requests.length - afterReload, 0, JSON.stringify(requests.slice(afterReload)));
+    assert.equal(await recheck.innerText(), check);
+    await page.keyboard.press("Escape");
+    const verifyNoOverflow = async () => {
+      assert.deepEqual(await page.evaluate(() => {
+        const receipt = document.getElementById("receipt");
+        return {
+          pageOverflows: document.documentElement.scrollWidth > innerWidth,
+          receiptOverflows: receipt.open && receipt.scrollWidth > receipt.clientWidth,
+        };
+      }), { pageOverflows: false, receiptOverflows: false });
+    };
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      await verifyNoOverflow();
+      const claim = page.locator(".claim");
+      assert.equal(await claim.evaluate((item) => getComputedStyle(item).position), "static");
+      assert((await claim.boundingBox()).y > (await page.locator("[data-bridge]").boundingBox()).y);
+      await get("receipt-open").press("Enter");
+      await get("recheck-open").press("Enter");
+      await verifyNoOverflow();
+      assert((await recheck.boundingBox()).y >= (await receipt.boundingBox()).y + (await receipt.boundingBox()).height);
+      if (width === 320) await screenshot("edge-mobile-receipt.png");
+      for (const summary of await get("receipt").locator("summary").all()) await summary.press("Enter");
+      assert.equal(await get("receipt").locator("table").isVisible(), true);
+      assert.match(await receipt.innerText(), /0\.739 to 0\.749 mm/);
+      await verifyNoOverflow();
+      await page.keyboard.press("Escape");
+    }
+    assert.equal(requests.length - afterReload.requests, 0, JSON.stringify(requests.slice(afterReload.requests)));
     assert.deepEqual(errors, []);
     console.log(graphics + ": walkthrough, receipt export/reload, 0 interaction requests");
   } finally {
