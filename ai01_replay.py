@@ -1,0 +1,80 @@
+"""Replay an opt-in AI-01 JSONL stream and read its immutable decision snapshots."""
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+
+from ai01_planning import recommend
+from ai01_stream import Replay
+
+
+APPLICATION_ID = 0x41493031  # AI01, distinct from the demo store
+
+
+def replay(batches):
+    engine = Replay()
+    for batch in batches:
+        record = engine.ingest(batch)
+        source = batch["plan_from"]
+        decision = recommend(engine.graph, engine.readings[source]) if source is not None else None
+        yield dict(record, inputs=batch, decision=decision)
+
+
+def read_stream(lines):
+    for number, line in enumerate(lines, 1):
+        if line.strip():
+            try:
+                yield json.loads(line)
+            except ValueError as exc:
+                raise ValueError(f"Invalid JSON on line {number}") from exc
+
+
+def save_new(path, records):
+    # Validate serialization before reserving a new path. Existing files are never opened for writes.
+    bodies = [(json.dumps(record, allow_nan=False, sort_keys=True),) for record in records]
+    path = Path(path).resolve()
+    path.touch(exist_ok=False)
+    with closing(sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
+        db.execute("CREATE TABLE batches (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
+        for action in ("UPDATE", "DELETE"):
+            db.execute(f"CREATE TRIGGER no_{action.lower()} BEFORE {action} ON batches "
+                       "BEGIN SELECT RAISE(ABORT, 'AI-01 history is recorded as immutable snapshots'); END")
+        db.executemany("INSERT INTO batches (body) VALUES (?)", bodies)
+
+
+def history(path):
+    uri = Path(path).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
+            raise ValueError("Not an AI-01 history database")
+        return [json.loads(body) for (body,) in db.execute("SELECT body FROM batches ORDER BY id")]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    ingest = commands.add_parser("replay", help="replay JSONL into a fresh experimental SQLite database")
+    ingest.add_argument("stream", type=Path)
+    ingest.add_argument("--db", type=Path, required=True)
+    commands.add_parser("history", help="read recorded snapshots without running the planner").add_argument(
+        "--db", type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "replay":
+            with args.stream.open(encoding="utf-8") as stream:
+                records = list(replay(read_stream(stream)))
+            if not records:
+                raise ValueError("The stream must contain at least one batch")
+            save_new(args.db, records)
+        else:
+            records = history(args.db)
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        parser.exit(2, f"{exc}\n")
+    print(json.dumps(records, allow_nan=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
