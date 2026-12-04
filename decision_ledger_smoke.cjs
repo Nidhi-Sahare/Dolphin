@@ -77,6 +77,7 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     assert.equal(new URL(page.url()).hash, `#${originalId}`);
     await page.getByRole("navigation", { name: "Select a record" }).getByRole("link", { name: "Correction 2" }).click();
     assert.equal(new URL(page.url()).hash, "#correction-2");
+    await fork.locator('[data-fork-details] [data-fork-outcome]', { hasText: "Correction recorded" }).waitFor();
     assert.equal(await sceneOutcome.textContent(), "Correction recorded");
     const finalId = await successor.getAttribute("id");
     await page.locator(`.ledger-index a[href="#${finalId}"]`).click();

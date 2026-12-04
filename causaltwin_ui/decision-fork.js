@@ -81,7 +81,7 @@ function mountFork(root) {
   const position = root.querySelector("[data-fork-position]");
   const details = root.querySelector("[data-fork-details]");
   let canvas = root.querySelector("[data-fork-bridge]");
-  let data, draw, frame, project, geometryKey;
+  let data, draw, frame, project, geometryKey, currentEntry;
   let records = [];
   let started = false;
   let useCanvas = false;
@@ -148,7 +148,8 @@ function mountFork(root) {
 
   function select(index) {
     const entry = records[index];
-    if (!entry) return;
+    if (!entry || entry === currentEntry) return;
+    currentEntry = entry;
     const plate = entry.closest("article");
     data = JSON.parse(entry.dataset.forkRecord);
     details.replaceChildren(entry.content.cloneNode(true));
@@ -175,7 +176,10 @@ function mountFork(root) {
   window.addEventListener("hashchange", () => sync(false));
   document.addEventListener("click", (event) => {
     const link = event.target.closest(".ledger-index a, .ledger-parent");
-    if (link?.hash && link.hash === location.hash) sync(false);
+    if (link?.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+      const index = records.findIndex((entry) => `#${entry.closest("article").id}` === link.hash);
+      select(index);
+    }
   });
   document.addEventListener("ledger:records", () => sync(true));
   sync(false);
