@@ -12,7 +12,26 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1260, height: 860 }, acceptDownloads: true, reducedMotion: "reduce" });
     const errors = [];
+    const apiRequests = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.startsWith("/api/")) apiRequests.push(request.url());
+    });
+    if (!fallback) await page.addInitScript(() => {
+      const gl = WebGLRenderingContext.prototype;
+      const selectionLocations = new WeakSet();
+      const getLocation = gl.getUniformLocation;
+      const setValue = gl.uniform1f;
+      gl.getUniformLocation = function (program, name) {
+        const location = getLocation.call(this, program, name);
+        if (name === "selection" && location) selectionLocations.add(location);
+        return location;
+      };
+      gl.uniform1f = function (location, value) {
+        if (selectionLocations.has(location)) window.meshSelection = value;
+        return setValue.call(this, location, value);
+      };
+    });
     const target = process.argv[2] || "http://127.0.0.1:8765";
     await page.goto(target);
     async function recommendation(expected) {
@@ -55,6 +74,8 @@ async function main() {
     await resetCamera.click();
     await page.waitForFunction(markerAt, initialView);
 
+    const requestCount = apiRequests.length;
+    const noEvidence = "No modeled evidence for this component";
     let picked = "";
     for (const [x, y] of [[.48,.54], [.45,.48], [.55,.49], [.6,.54], [.66,.48], [.55,.62]]) {
       const point = {x: bounds.x + bounds.width * x, y: bounds.y + bounds.height * y};
@@ -67,18 +88,32 @@ async function main() {
     }
     assert(picked, "Expected pointer picking to find a visible bridge component");
     assert.equal(await inspector.locator("[data-component-id]").textContent(), "Geometry ID " + picked);
-    assert.match(await inspector.textContent(), /unavailable for this component/);
+    assert.equal(await inspector.locator("[data-inspector-content]").textContent(), noEvidence);
+    if (!fallback) await page.waitForFunction(() => window.meshSelection > 1);
 
+    const highlighted = new Set();
+    let previous = fallback ? null : await page.evaluate(() => window.meshSelection);
     for (const [id, label] of [["DG-B-03","Diagonal truss member"], ["BR-PR-01-A","Bearing"], ["PR-01","Concrete pier assembly"]]) {
+      const alreadySelected = await inspector.locator("[data-component-id]").textContent() === "Geometry ID " + id;
       await page.getByText("Components", {exact: true}).click();
       await page.getByLabel("Inspect an object").selectOption(id);
       assert.equal(await inspector.getByRole("heading", {name: label}).count(), 1);
       assert.equal(await inspector.locator("[data-component-id]").textContent(), "Geometry ID " + id);
-      assert.match(await inspector.textContent(), /unavailable for this component/);
-      assert.doesNotMatch(await inspector.textContent(), /Correct sensor gain/);
+      assert.equal(await inspector.locator("[data-inspector-content]").textContent(), noEvidence);
+      assert.equal(await marker.getAttribute("aria-pressed"), "false");
+      if (!fallback) {
+        if (!alreadySelected) await page.waitForFunction((last) => window.meshSelection !== last, previous);
+        previous = await page.evaluate(() => window.meshSelection);
+        assert(previous > 1, "Expected a single non-bay mesh to be highlighted");
+        highlighted.add(previous);
+      }
     }
-    await inspector.getByRole("button", {name: "Inspect study bay"}).click();
+    if (!fallback) assert.equal(highlighted.size, 3);
+    await page.getByText("Components", {exact: true}).click();
+    await page.getByLabel("Inspect an object").selectOption("bay");
     assert.match(await inspector.textContent(), /Correct sensor gain/);
+    if (!fallback) await page.waitForFunction(() => window.meshSelection === 1);
+    assert.equal(apiRequests.length, requestCount, "Component inspection made an API request");
 
     await page.getByRole("button", {name: "Expand view"}).click();
     const expanded = await studio.boundingBox();

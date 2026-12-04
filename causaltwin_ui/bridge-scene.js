@@ -1,20 +1,5 @@
 // Representative geometry in arbitrary scene units. The planner does not supply a mesh.
 const studyBay = {id: "bay", type: "Investigation bay", group: "Study area"};
-const descriptions = {
-  "Deck section": "A section of the representative roadway deck.",
-  "Lower chord segment": "A longitudinal member along the base of the truss.",
-  "Upper chord segment": "A longitudinal member along the top of the truss.",
-  "Diagonal truss member": "A diagonal member within the truss.",
-  "Guardrail section": "A representative rail and post assembly along the deck edge.",
-  "Overhead cross-brace": "A diagonal brace across the top of the span.",
-  "Floor beam": "A transverse beam below the roadway deck.",
-  "Transverse strut": "A cross-member joining the two truss planes.",
-  "Vertical truss member": "A vertical member between truss chords.",
-  "Gusset plate assembly": "A representative connection plate and fastener assembly.",
-  "Concrete abutment": "A support assembly at the end of the span.",
-  "Concrete pier assembly": "An intermediate support below the span.",
-  Bearing: "An interface between the deck structure and a pier.",
-};
 const bayAnchor = [-6, 6.3, 0];
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
@@ -418,17 +403,8 @@ function mount(root) {
     } else {
       identity.textContent = "Geometry ID " + selected.id;
       const note = document.createElement("p");
-      note.textContent = "Measurements, uncertainty, and diagnosis are unavailable for this component. The planner supplies evidence for the modeled bay.";
-      const bay = document.createElement("button");
-      bay.type = "button";
-      bay.textContent = "Inspect study bay";
-      bay.addEventListener("click", () => {
-        select(components.get("bay"));
-        root.querySelector("[data-close]").focus();
-      });
-      const description = document.createElement("p");
-      description.textContent = descriptions[selected.type];
-      content.replaceChildren(description,note,bay);
+      note.textContent = "No modeled evidence for this component";
+      content.replaceChildren(note);
     }
     title.textContent = selected.type;
   }
