@@ -54,7 +54,7 @@ def audit(output):
             base = f"http://127.0.0.1:{server.server_port}"
             command = ["node", str(root / "ai01_browser_smoke.cjs"), base, graphics]
             if index == 1:
-                command.append(str(output / "edge-receipt-and-recheck.png"))
+                command.append(str(output))
             try:
                 with (
                     patch.object(sqlite3, "connect", side_effect=observe),

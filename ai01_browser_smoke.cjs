@@ -1,6 +1,7 @@
 // Run with the local Playwright installation and an existing AI-01 replay server.
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
+const path = require("node:path");
 const { chromium } = require("playwright");
 
 async function walkthrough() {
@@ -27,9 +28,23 @@ async function walkthrough() {
     page.on("request", (request) => requests.push(request.url()));
     page.on("pageerror", (error) => errors.push(error.message));
     const get = (id) => page.locator("#" + id);
+    const repairEdge = page.locator('.graph-edge[data-action="structural_intervention"][data-dose="0.5"]');
+    const smallDose = page.locator('.dose-row[data-dose="0.25"]');
+    const largeDose = page.locator('.dose-row[data-dose="0.5"]');
     const verifyState = async (outcome, link) => {
       assert.equal(await get("outcome").textContent(), outcome);
-      assert.match(await get("link-state").textContent(), link);
+      assert.match(await repairEdge.textContent(), link);
+      assert.equal(await page.locator(".graph-edge").count(), 4);
+      const claim = await page.locator(".claim").boundingBox();
+      for (const id of ["outcome", "advance", "stops", "causal-graph", "dose-chart"]) {
+        const box = await get(id).boundingBox();
+        assert(box.y >= 0 && box.y + box.height < claim.y, id + " must be onscreen above the claim strip");
+      }
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.equal(await page.locator("dialog[open]").count(), 0);
+    };
+    const screenshot = async (name) => {
+      if (capture) await page.screenshot({ path: path.join(capture, name) });
     };
     const go = async () => {
       const initialRequests = requests.length;
@@ -42,11 +57,11 @@ async function walkthrough() {
     };
 
     const baseline = await go();
-    await verifyState("Cannot assess", /^Unresolved/);
-    for (const id of ["outcome", "advance", "stops"]) {
-      const box = await get(id).boundingBox();
-      assert(box.y >= 0 && box.y + box.height < 720, id + " must be onscreen");
-    }
+    await verifyState("Cannot assess", /Unresolved$/);
+    assert.equal(await page.getByRole("link", { name: "Default demo" }).count(), 0);
+    assert.equal(await page.locator(".dose-interval").count(), 0);
+    for (const row of [smallDose, largeDose]) assert.match(await row.innerText(), /Unavailable/);
+    await screenshot("edge-v0.png");
     const bridge = page.locator("[data-bridge] canvas");
     const box = await bridge.boundingBox();
     await page.mouse.move(box.x + box.width * .27, box.y + box.height * .52);
@@ -64,24 +79,34 @@ async function walkthrough() {
     await page.getByRole("button", { name: "Close component inspector" }).click();
 
     await get("advance").click();
-    await verifyState("Repair", /^Supported/);
+    await verifyState("Repair", /Supported$/);
     assert.match(await get("decision-context").textContent(), /v4.*Historical decision.*Latest: Defer/);
-    assert.match(await get("target").textContent(), /0\.800 mm/);
-    assert.match(await get("dose-summary").innerText(), /Upper bound · 0\.749 mm\s+Qualifies/);
-    await page.getByRole("button", { name: "0.25", exact: true }).click();
-    assert.match(await get("dose-summary").innerText(), /Upper bound · 0\.869 mm\s+Does not qualify/);
-    assert.equal(await get("outcome").textContent(), "Repair");
-    await page.getByRole("button", { name: "0.50", exact: true }).press("Space");
-    assert.match(await get("dose-summary").innerText(), /Upper bound · 0\.749 mm/);
-    await get("link").click();
+    const target = page.locator(".target-line");
+    assert.equal(await target.innerText(), "Target 0.800 mm");
+    assert.match(await smallDose.innerText(), /0\.869 mm\s+Misses target/);
+    assert.match(await largeDose.innerText(), /0\.749 mm\s+Qualifies/);
+    const line = await target.boundingBox();
+    const small = await smallDose.locator(".dose-interval").boundingBox();
+    const large = await largeDose.locator(".dose-interval").boundingBox();
+    assert(large.x + large.width < line.x && line.x < small.x);
+    assert(line.y < small.y && line.y + line.height > large.y + large.height);
+    await screenshot("edge-v4.png");
+    await repairEdge.press("Enter");
     assert.match(await get("link-detail").innerText(), /independent displacement[\s\S]*intervention-40/);
+    await page.getByRole("button", { name: "Close link evidence" }).click();
     await get("advance").click();
-    await verifyState("Defer", /^Withdrawn/);
+    await verifyState("Defer", /Withdrawn$/);
+    assert.match(await smallDose.innerText(), /0\.869 mm\s+Misses target/);
+    assert.match(await largeDose.innerText(), /Unavailable/);
+    assert.equal(await largeDose.locator(".dose-interval").count(), 0);
+    await screenshot("edge-v5.png");
+    await repairEdge.click();
     assert.match(await get("link-detail").innerText(), /intervention-50/);
+    await page.keyboard.press("Escape");
 
     const repairStop = page.getByRole("button", { name: /Matched intervention evidence/ });
     await repairStop.press("Enter");
-    await verifyState("Repair", /^Supported/);
+    await verifyState("Repair", /Supported$/);
     await get("receipt-open").press("Enter");
     const receipt = get("original-receipt");
     const before = await receipt.innerText();
@@ -96,7 +121,7 @@ async function walkthrough() {
     assert.match(check, /Modeled independent displacement · Unavailable/);
     assert.match(check, /batch-52 · intervention-50/);
     assert.match(check, /Supported → Withdrawn[\s\S]*Later planner recommendation\s+Defer/);
-    if (capture) await page.screenshot({ path: capture });
+    await screenshot("edge-receipt-and-recheck.png");
     const downloadStarted = page.waitForEvent("download");
     await get("receipt-export").click();
     const download = await downloadStarted;

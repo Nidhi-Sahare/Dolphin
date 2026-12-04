@@ -65,6 +65,105 @@ function comparisonTable(options) {
   return table;
 }
 
+function repairOptions(decision) {
+  return decision.alternatives.filter((option) => option.action === repair);
+}
+
+function chartScale(decisions) {
+  const values = decisions.flatMap(({ decision }) => [
+    decision.protocol?.reference_target_mm,
+    ...repairOptions(decision).flatMap(({ reference_mm: bounds }) => [bounds?.low, bounds?.high]),
+  ]).filter(Number.isFinite);
+  if (!values.length) return null;
+  const low = Math.floor((Math.min(...values) - .01) * 20) / 20;
+  const high = Math.ceil((Math.max(...values) + .01) * 20) / 20;
+  return { low, high, position: (value) => 100 * (value - low) / (high - low) + "%" };
+}
+
+function renderDoseChart(decision, scale) {
+  const threshold = decision.protocol?.reference_target_mm;
+  const choices = decision.protocol?.doses?.[repair] ?? [];
+  const options = repairOptions(decision);
+  const chart = $("dose-chart");
+  chart.replaceChildren();
+  if (!choices.length) {
+    chart.append(node("p", "Tested doses unavailable"));
+    return;
+  }
+  if (scale && Number.isFinite(threshold)) {
+    const guide = node("div", null, "target-guide");
+    const target = node("div", null, "target-line");
+    target.style.left = scale.position(threshold);
+    target.append(node("span", "Target " + fixed(threshold) + " mm"));
+    guide.append(target);
+    chart.append(guide);
+  } else {
+    chart.append(node("p", "Target unavailable", "target-unavailable"));
+  }
+  chart.append(node("span", "Upper bound", "upper-heading"));
+  for (const dose of choices) {
+    const option = options.find((candidate) => candidate.dose === dose);
+    const bounds = option?.reference_mm;
+    const row = node("div", null, "dose-row");
+    row.dataset.dose = dose;
+    const track = node("div", null, "dose-track");
+    const summary = node("div", null, "dose-reading");
+    if (scale && Number.isFinite(bounds?.low) && Number.isFinite(bounds?.high)) {
+      const mark = node("span", null, "dose-interval");
+      mark.style.left = scale.position(bounds.low);
+      mark.style.right = "calc(100% - " + scale.position(bounds.high) + ")";
+      mark.setAttribute("aria-hidden", "true");
+      mark.title = interval(bounds);
+      track.append(mark);
+      const status = option.qualifies ? "Qualifies" :
+        option.reason === "Reference displacement upper bound exceeds the target" ? "Misses target" : "Does not qualify";
+      const upper = node("strong", fixed(bounds.high) + " mm");
+      upper.prepend(node("span", "Modeled interval " + interval(bounds) + ". Upper bound ", "sr"));
+      summary.append(upper, node("span", status));
+    } else {
+      summary.append(node("span", "Unavailable"));
+    }
+    row.append(node("strong", fixed(dose, 2), "dose-label"), track, summary);
+    chart.append(row);
+  }
+  if (scale) {
+    const axis = node("div", null, "dose-axis");
+    axis.setAttribute("aria-hidden", "true");
+    axis.append(node("span", fixed(scale.low, 2)), node("span", fixed(scale.high, 2)));
+    chart.append(axis);
+  }
+}
+
+function renderGraph(graph, inspect) {
+  const relationships = new Map();
+  for (const edge of graph.edges) {
+    const key = JSON.stringify([edge.action, edge.quantity]);
+    if (!relationships.has(key)) relationships.set(key, []);
+    relationships.get(key).push(edge);
+  }
+  const groups = [...relationships.values()].map((edges) => {
+    const { action, quantity } = edges[0];
+    const label = actionNames[action] ?? action;
+    const group = node("div", null, "graph-relationship");
+    const links = node("div", null, "graph-links");
+    for (const edge of edges) {
+      const text = fixed(edge.dose, 2) + " · " + (stateNames[edge.state] ?? "Unavailable");
+      const control = button(null, () => inspect(edge));
+      control.className = "graph-edge";
+      control.dataset.state = edge.state;
+      control.dataset.action = edge.action;
+      control.dataset.dose = edge.dose;
+      control.setAttribute("aria-label", label + " to " + quantity + ", dose " + text);
+      control.setAttribute("aria-haspopup", "dialog");
+      control.append(node("span", text));
+      links.append(control);
+    }
+    group.append(node("strong", label, "graph-node"), links, node("strong", quantity, "graph-node outcome-node"));
+    return group;
+  });
+  $("causal-graph").replaceChildren(...(groups.length ? groups : [node("p", "Recorded links unavailable")]));
+}
+
 async function start() {
   const response = await fetch("/api/ai01/replay");
   if (!response.ok) throw new Error("Replay history is unavailable.");
@@ -82,10 +181,9 @@ async function start() {
     [repairRecord, "Matched intervention evidence"],
     [latest, "Latest evidence"],
   ].filter(([record], index, stops) => record && stops.findIndex(([item]) => item === record) === index);
-  const linkDose = repairRecord?.decision.selection.dose ??
-    latest.graph.edges.filter((edge) => edge.action === repair).at(-1)?.dose;
+  const scale = chartScale(decisions);
   const receipt = $("receipt");
-  let selected, dose, openRecheck;
+  let selected, openRecheck;
   let bridge;
 
   function currentRecheck() {
@@ -109,50 +207,22 @@ async function start() {
       if (i === index) stop.setAttribute("aria-current", "step");
       else stop.removeAttribute("aria-current");
     }
-    const threshold = fixed(decision.protocol?.reference_target_mm);
-    $("target").textContent = "Modeled independent displacement target ≤ " + threshold + " mm.";
-    const tested = decision.alternatives.filter((option) => option.action === repair);
-    const choices = decision.protocol?.doses?.[repair] ?? [];
-    dose = decision.selection?.action === repair ? decision.selection.dose : linkDose ?? choices[0];
-    $("doses").replaceChildren(...choices.map((value) => {
-      const candidate = button(fixed(value, 2), () => {
-        dose = value;
-        showDose(tested);
-      });
-      candidate.dataset.dose = value;
-      return candidate;
-    }));
-    showDose(tested);
-    showLink(graph);
+    renderDoseChart(decision, scale);
+    renderGraph(graph, inspectEdge);
     showBay();
   }
 
-  function showDose(tested) {
-    const option = tested.find((row) => row.dose === dose);
-    for (const control of $("doses").children) {
-      control.setAttribute("aria-pressed", String(Number(control.dataset.dose) === dose));
-    }
-    $("dose-summary").replaceChildren(
-      node("p", "Modeled independent displacement", "eyebrow"),
-      node("p", interval(option?.reference_mm), "measure"),
-      node("p", "Upper bound · " + (option?.reference_mm ? fixed(option.reference_mm.high) + " mm" : "Unavailable"), "measure"),
-      node("p", option ? (option.qualifies ? "Qualifies. " : "Does not qualify. ") + option.reason : "Dose result unavailable."),
-    );
-  }
-
-  function showLink(graph) {
-    const edge = graph.edges.find((candidate) => candidate.action === repair && candidate.dose === linkDose);
-    $("link").dataset.state = edge?.state ?? "";
-    $("link-state").textContent = (stateNames[edge?.state] ?? "Unavailable") +
-      (edge ? " · dose " + fixed(edge.dose, 2) : "");
-    const content = $("link-detail");
+  function inspectEdge(edge) {
     const detail = [
-      node("p", edge?.reason ?? "No link recorded for this dose."),
-      node("p", "Outcome quantity · " + (edge?.quantity ?? "Unavailable")),
-      node("p", "Recorded matched effect · " + interval(edge?.bounds)),
+      node("p", "Graph v" + selected.graph.version + " · " + stateNames[edge.state], "eyebrow"),
+      node("h3", (actionNames[edge.action] ?? edge.action) + " → " + edge.quantity),
+      node("p", "Tested dose · " + fixed(edge.dose, 2)),
+      node("p", edge.reason),
+      node("p", "Recorded matched effect · " + interval(edge.bounds)),
     ];
-    if (edge?.evidence?.length) detail.push(provenance(edge.evidence, readings, events));
-    content.replaceChildren(...detail);
+    if (edge.evidence.length) detail.push(provenance(edge.evidence, readings, events));
+    $("link-detail").replaceChildren(...detail);
+    $("link-evidence").showModal();
   }
 
   function showBay() {
@@ -270,10 +340,6 @@ async function start() {
   $("advance").addEventListener("click", () => {
     const next = replayStops[replayStops.findIndex(([record]) => record === selected) + 1];
     if (next) select(next[0]);
-  });
-  $("link").addEventListener("click", () => {
-    $("link-evidence").open = true;
-    $("link-evidence").querySelector("summary").focus();
   });
   $("receipt-open").addEventListener("click", showReceipt);
   $("recheck-open").addEventListener("click", showRecheck);

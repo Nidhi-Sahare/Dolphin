@@ -9,7 +9,7 @@
   <script type="module" src="/ai01.js"></script>
 </head>
 <body class="structural-matte">
-  <header class="masthead"><a href="/">SwarmMind</a><span>AI-01 / Experimental replay</span><a href="/">Default demo</a></header>
+  <header class="masthead"><strong>SwarmMind</strong><span>AI-01 / Experimental replay</span></header>
   <main>
     <p id="load-status" role="status">Opening saved replay…</p>
     <div id="workspace" hidden>
@@ -22,15 +22,23 @@
         </div>
       </header>
       <nav class="timeline" aria-label="Replay stops" id="stops"></nav>
-      <div class="workbench">
+      <div class="evidence-views">
+        <section class="evidence-panel" aria-labelledby="graph-title">
+          <h2 id="graph-title">Causal graph</h2>
+          <div class="graph-guide" aria-hidden="true"><span>Intervention</span><span>Recorded link by dose</span><span>Outcome</span></div>
+          <div id="causal-graph"></div>
+        </section>
+        <section class="evidence-panel" aria-labelledby="dose-title">
+          <h2 id="dose-title">Tested repair doses</h2>
+          <p class="axis-title">Modeled independent displacement (mm)</p>
+          <div id="dose-chart"></div>
+        </section>
+      </div>
         <section data-bridge aria-label="Illustrative bridge">
           <div class="drawing">
             <canvas tabindex="0" aria-label="Interactive illustrative bridge. Arrow keys orbit. Plus and minus zoom." ></canvas>
             <p class="drawing-fallback" hidden>Bridge drawing unavailable. Use the component controls to inspect the study bay.</p>
             <button class="bay-marker" type="button" data-bay-marker aria-pressed="false" hidden>Study bay</button>
-            <button class="causal-link" id="link" type="button" aria-controls="link-evidence">
-              <span>Repair <span aria-hidden="true">→</span><span class="sr"> to </span> displacement</span><small id="link-state"></small>
-            </button>
           </div>
           <div class="bridge-tools">
             <div data-camera-tools hidden>
@@ -51,18 +59,15 @@
             <details open><summary>Component details</summary><div data-inspector-content></div></details>
           </aside>
         </section>
-        <aside class="comparison" aria-label="Modeled comparison and link evidence">
-          <p class="eyebrow">Fixed tested grid</p>
-          <h2>Tested repair doses</h2>
-          <p id="target"></p>
-          <div class="dose-options" id="doses" role="group" aria-label="Tested repair doses"></div>
-          <div id="dose-summary" aria-live="polite"></div>
-          <details id="link-evidence"><summary>Inspect recorded link evidence</summary><div id="link-detail"></div></details>
-        </aside>
-      </div>
     </div>
   </main>
   <footer class="claim">Synthetic measurements · Illustrative geometry · Bounded causal discovery · Modeled effects. Stiffness is unestimated. A compatible pilot cannot establish full-dose safety.</footer>
+  <dialog id="link-evidence" aria-labelledby="link-title">
+    <header class="receipt-header"><h2 id="link-title">Recorded link evidence</h2>
+      <form method="dialog"><button aria-label="Close link evidence">Close</button></form>
+    </header>
+    <div id="link-detail"></div>
+  </dialog>
   <dialog id="receipt" aria-labelledby="receipt-title">
     <header class="receipt-header"><h2 id="receipt-title">Decision receipt</h2>
       <form method="dialog"><button aria-label="Close decision receipt">Close</button></form>
