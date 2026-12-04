@@ -69,18 +69,37 @@ def _overlap(intervals):
     return max(low for low, _ in intervals) <= min(high for _, high in intervals)
 
 
+PILOT_DOMAIN_ERROR = "pilot action, asset, dose or operating domain differs"
+PILOT_EFFICACY_ERROR = "pilot restoration outside modeled efficacy support"
+
+
+def _pilot_values_reason(row):
+    fields = (("before displacement", row.before_mm), ("after displacement", row.after_mm),
+              ("displacement uncertainty", row.displacement_error), ("before stiffness", row.before_k),
+              ("after stiffness", row.after_k), ("stiffness uncertainty", row.stiffness_error))
+    for label, value in fields:
+        if value is None:
+            return f"pilot {label} is missing"
+        if type(value) not in (int, float) or (isinstance(value, float) and not isfinite(value)):
+            return f"pilot {label} must be a finite number"
+        if value < 0:
+            return f"pilot {label} must be nonnegative"
+    b, a, u, v = row.before_k, row.after_k, row.stiffness_error, row.displacement_error
+    # Use the same numerical envelope as the one-bay measurement intake.
+    if not (0 < u < .25 and 0 < v < 1 and u <= b < 1-u and u <= a <= 1-u
+            and v <= row.before_mm <= 100 and v <= row.after_mm <= 100):
+        return "pilot response or uncertainty outside the supported input range"
+    return None
+
+
 def _pilot_interval(row, protocol, bench_protocol, point, models):
     b, a, u = row.before_k, row.after_k, row.stiffness_error
     v = row.displacement_error
     if (row.asset != protocol.asset or row.method != bench_protocol.method or row.point != point
-            or row.fraction != protocol.fraction or not 0 < row.fraction < 1
+            or row.fraction != protocol.fraction or not 0 < protocol.fraction < 1
+            or not 0 <= protocol.transfer_allowance <= 1
             or not bench_protocol.domain.contains(row.point)):
-        return None, [], "pilot action, asset, dose or operating domain differs"
-    if not (0 < u < .25 and 0 < v < 1 and 0 <= b-u <= b+u < 1 and 0 <= a-u <= a+u <= 1
-            and isfinite(row.before_mm) and isfinite(row.after_mm)
-            and row.before_mm >= v and row.after_mm >= v
-            and 0 <= protocol.transfer_allowance <= 1):
-        return None, [], "pilot response or uncertainty invalid"
+        return None, [], PILOT_DOMAIN_ERROR
     setup = Setup(point.temperature, point.load)
     observed_before = (row.before_mm-v, row.before_mm+v)
     observed_delta = (row.before_mm-row.after_mm-2*v, row.before_mm-row.after_mm+2*v)
@@ -103,7 +122,7 @@ def _pilot_interval(row, protocol, bench_protocol, point, models):
     interval = (max(-.3,min(corners)-protocol.transfer_allowance),
                 min(1.,max(corners)+protocol.transfer_allowance))
     if interval[0] > interval[1]:
-        return None, compatibility, "pilot restoration outside modeled efficacy support"
+        return None, compatibility, PILOT_EFFICACY_ERROR
     return interval, compatibility, None
 
 
@@ -136,8 +155,10 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
         unavailable = None
         if report["diagnosis"] == "unsupported":
             unavailable = "Primary evidence is outside the fixed causal model's support"
-        elif not any(row["status"] == "accepted" for row in report["analysis"]["ledger"]):
-            unavailable = "No accepted measurements are available"
+        elif "audit_reference" not in report["independent_channels"]:
+            unavailable = "No usable independent displacement measurement is available"
+        elif not protocol.domain.contains(point):
+            unavailable = "The operating point is outside the declared transfer domain"
         reason = ("No modeled intervention passed the evidence and utility checks" if action == "defer"
                   else "Independent evidence supports a modeled sensor correction")
         return dict(**report, transfer=assessment,
@@ -164,6 +185,10 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
         spent += offer.cost
         assessment["purchases"].append(dict(key=key,cost=offer.cost,returned=row is not None))
         if isinstance(row,expected_type):
+            if isinstance(row, TargetPilot):
+                invalid = _pilot_values_reason(row)
+                if invalid:
+                    return None, None, invalid
             if row.acquisition in used:
                 return None, None, "reused acquisition is not independent"
             instrument, reason = _trusted(row,offer,registry,snapshot,episode,blocked)
@@ -193,7 +218,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
 
     if not assessment["reasons"]:
         pilot, _, reason = buy("target_pilot",TargetPilot)
-        if pilot is None and require_target:
+        if pilot is None and (require_target or "target_pilot" in added):
             unavailable = reason
         if pilot:
             models = [Model(**row) for row in report["analysis"]["mechanics"]]
@@ -201,6 +226,8 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
                          if r["plausible"]}
             interval, checks, reason = _pilot_interval(
                 pilot,pilot_protocol,protocol,point,[model for model in models if model.name in plausible])
+            if reason in (PILOT_DOMAIN_ERROR, PILOT_EFFICACY_ERROR):
+                unavailable = reason
             assessment["compatibility"] = checks
             if interval:
                 intervals.append(interval)

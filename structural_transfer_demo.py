@@ -95,21 +95,30 @@ def reassess(store, name):
 
 
 def correct_displacement(store, name, after_mm, reason, *, uncertainty=KEEP_UNCERTAINTY):
-    if not isfinite(after_mm) or after_mm < 0:
-        raise ValueError("corrected displacement must be a finite nonnegative value")
-
     def change(payload):
         # This opt-in workflow is the authority for its synthetic fixture only.
         data = payload["reading"][1]
         error = data["displacement_error"] if uncertainty is KEEP_UNCERTAINTY else uncertainty
-        if after_mm < error:
-            raise ValueError("corrected displacement is below the declared error bound")
-        data.update(after_mm=after_mm, displacement_error=error)
+        data.update(after_mm=_json_number(after_mm), displacement_error=_json_number(error))
         receipt = payload["receipt"]
         receipt["digest"] = commitment(observation(payload["reading"]), receipt["captured_at"])
         return payload
 
     return store.correct_target(name, change, reason)
+
+
+def _json_number(value):
+    # A non-finite submission must survive persistence for the planner to reject it.
+    if isinstance(value, float) and not isfinite(value):
+        return str(value)
+    return value
+
+
+def _cli_number(value):
+    try:
+        return float(value)
+    except ValueError:
+        return value
 
 
 def main():
@@ -122,8 +131,8 @@ def main():
     add.add_argument("--stage", choices=("initial", "target"), required=True)
     correct = commands.add_parser("correct", help="queue reassessment of an already revealed synthetic pilot")
     correct.add_argument("case")
-    correct.add_argument("--after-mm", type=float, required=True)
-    correct.add_argument("--uncertainty", type=float, default=KEEP_UNCERTAINTY,
+    correct.add_argument("--after-mm", type=_cli_number)
+    correct.add_argument("--uncertainty", type=_cli_number, default=KEEP_UNCERTAINTY,
                          help="displacement uncertainty per reading in mm")
     correct.add_argument("--reason", required=True)
     commands.add_parser("run", help="run one pending job for the named case").add_argument("case")

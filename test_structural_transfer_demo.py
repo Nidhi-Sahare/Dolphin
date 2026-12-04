@@ -3,7 +3,8 @@ import sqlite3
 
 import pytest
 
-from causaltwin_replay import calculate_replay, replay_panel
+from causaltwin_boundary import commitment
+from causaltwin_replay import calculate_replay, observation, replay_panel
 from structural_evidence_store import StructuralEvidenceStore, TARGET
 from structural_transfer_demo import correct_displacement, reassess, register
 
@@ -89,6 +90,47 @@ def test_corrected_value_and_uncertainty_reach_the_planner(store, corrected, out
     assert result["decision"]["outcome"] == outcome
     if outcome == "Defer":
         assert result["decision"]["reason"] == result["transfer"]["reasons"][0]
+
+
+@pytest.mark.parametrize(("value", "uncertainty", "reason"), [
+    (None, .004, "pilot after displacement is missing"),
+    ("unreadable", .004, "pilot after displacement must be a finite number"),
+    (True, .004, "pilot after displacement must be a finite number"),
+    (float("inf"), .004, "pilot after displacement must be a finite number"),
+    (-.1, .004, "pilot after displacement must be nonnegative"),
+    (101, .004, "pilot response or uncertainty outside the supported input range"),
+    (.81, None, "pilot displacement uncertainty is missing"),
+    (.81, -1, "pilot displacement uncertainty must be nonnegative"),
+    (.81, 1, "pilot response or uncertainty outside the supported input range"),
+])
+def test_invalid_corrections_publish_cannot_assess(store, value, uncertainty, reason):
+    register(store, "bay", "episode")
+    correct_displacement(store, "bay", value, "Revised reading", uncertainty=uncertainty)
+    assert reassess(store, "bay") == "published"
+    decision = store.history("bay")["decisions"][-1]["result"]["decision"]
+    assert decision["outcome"] == "Cannot assess"
+    assert decision["action"] == "defer"
+    assert decision["reason"] == reason
+    assert not decision["eligible"]["structural_intervention"]
+
+
+def test_missing_or_out_of_model_target_evidence_cannot_be_assessed(store):
+    register(store, "bay", "episode")
+    inputs = store.history("bay")["decisions"][0]["inputs"]
+    panel, request, config = (inputs[key] for key in ("panel", "request", "configuration"))
+    pilot = panel["replies"]["target_pilot"]
+    panel["replies"]["target_pilot"] = None
+    decision = replay_panel(panel, request, config)["decision"]
+    assert decision["outcome"] == "Cannot assess"
+    assert decision["reason"] == "required observation unavailable or wrong type"
+
+    panel["replies"]["target_pilot"] = pilot
+    pilot[1]["fraction"] = .5
+    receipt = next(row for row in panel["receipts"] if row["acquisition"] == pilot[1]["acquisition"])
+    receipt["digest"] = commitment(observation(pilot), receipt["captured_at"])
+    decision = replay_panel(panel, request, config)["decision"]
+    assert decision["outcome"] == "Cannot assess"
+    assert decision["reason"] == "pilot action, asset, dose or operating domain differs"
 
 
 def test_newer_revision_during_reassessment_prevents_stale_publication(store, monkeypatch):
