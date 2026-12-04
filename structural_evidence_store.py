@@ -35,6 +35,12 @@ SCHEMA = (
         PRIMARY KEY(case_name, revision)
     )""",
 )
+DECISION_GUARDS = tuple(
+    f"""CREATE TRIGGER IF NOT EXISTS decisions_no_{operation.lower()}
+        BEFORE {operation} ON decisions
+        BEGIN SELECT RAISE(ABORT, 'decision records are append-only'); END"""
+    for operation in ("UPDATE", "DELETE")
+)
 
 
 def encode(value):
@@ -58,6 +64,8 @@ class StructuralEvidenceStore:
                 with self._connect(check_profile=False) as db:
                     for statement in SCHEMA:
                         db.execute(statement)
+                    for statement in DECISION_GUARDS:
+                        db.execute(statement)
                     db.execute(f"PRAGMA application_id = {APPLICATION_ID}")
         with self._connect():
             pass
@@ -71,7 +79,12 @@ class StructuralEvidenceStore:
             if check_profile and db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
                 raise ValueError("not a SwarmMind structural evidence store")
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("PRAGMA recursive_triggers = ON")
             db.execute("BEGIN IMMEDIATE" if mode == "rw" else "BEGIN")
+            if write and check_profile:
+                # Older stores gain the same guards on their next authorized write.
+                for statement in DECISION_GUARDS:
+                    db.execute(statement)
             yield db
             db.commit()
         except BaseException:
@@ -180,12 +193,29 @@ class StructuralEvidenceStore:
             db.execute("""UPDATE jobs SET last_error = ? WHERE case_name = ? AND revision = ? AND status = 'pending'""",
                        (error, case["name"], case["desired_revision"]))
 
+    @staticmethod
+    def _decision(row):
+        return {**row, **{key: json.loads(row[key]) for key in ("inputs", "result", "explanation")}}
+
+    def _decisions(self, db, name):
+        rows = db.execute("SELECT * FROM decisions WHERE case_name = ? ORDER BY revision", (name,))
+        return [self._decision(row) for row in rows]
+
+    def list_decisions(self, name):
+        with self._connect() as db:
+            self._case(db, name)
+            return self._decisions(db, name)
+
+    def select_decision(self, name, decision_id):
+        with self._connect() as db:
+            self._case(db, name)
+            row = db.execute("SELECT * FROM decisions WHERE case_name = ? AND id = ?", (name, decision_id)).fetchone()
+            return self._decision(row) if row else None
+
     def history(self, name):
         with self._connect() as db:
             case = self._case(db, name)
-            rows = db.execute("SELECT * FROM decisions WHERE case_name = ? ORDER BY revision", (name,))
-            history = [{**row, **{key: json.loads(row[key]) for key in ("inputs", "result", "explanation")}}
-                       for row in rows]
+            history = self._decisions(db, name)
             job = db.execute("SELECT * FROM jobs WHERE case_name = ? AND revision = ?",
                              (name, case["desired_revision"])).fetchone()
             corrections = []

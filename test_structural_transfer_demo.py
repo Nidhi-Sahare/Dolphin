@@ -5,7 +5,7 @@ import pytest
 
 from causaltwin_boundary import commitment
 from causaltwin_replay import calculate_replay, observation, replay_panel
-from structural_evidence_store import StructuralEvidenceStore, TARGET
+from structural_evidence_store import StructuralEvidenceStore, TARGET, encode
 from structural_transfer_demo import correct_displacement, reassess, register
 
 
@@ -19,6 +19,8 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
     assert register(store, "bridge-b", "episode-b") == "published"
     assert register(store, "withheld", "episode-a", "initial") == "published"
     original = store.history("bridge-a")["decisions"][0]
+    with sqlite3.connect(store.path) as db:
+        original_bytes = encode(db.execute("SELECT * FROM decisions WHERE id = ?", (original["id"],)).fetchone())
     unrelated = store.history("bridge-b")
     withheld = store.history("withheld")
     assert original["result"] == json.loads(json.dumps(
@@ -44,6 +46,8 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
     completed = store.history("bridge-a")
     before, after = completed["decisions"]
     assert before == original
+    with sqlite3.connect(store.path) as db:
+        assert encode(db.execute("SELECT * FROM decisions WHERE id = ?", (original["id"],)).fetchone()) == original_bytes
     assert after["predecessor"] == before["id"]
     assert completed["status"] == "current"
     assert after["result"]["decision"]["action"] == "defer"
@@ -57,6 +61,43 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
     assert after["result"]["target"]["observation"]["after_mm"] == .88
     assert store.history("bridge-b") == unrelated
     assert store.history("withheld") == withheld
+
+
+@pytest.mark.parametrize("statement", [
+    "UPDATE decisions SET explanation = '{}'",
+    "DELETE FROM decisions",
+    "INSERT OR REPLACE INTO decisions SELECT * FROM decisions",
+])
+def test_decision_rows_are_append_only(store, statement):
+    register(store, "bay", "episode")
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        with store._connect(write=True) as db:
+            db.execute(statement)
+
+
+def test_read_list_and_select_perform_no_planning_or_writes(store, monkeypatch):
+    register(store, "bay", "episode")
+    correct_displacement(store, "bay", .88, "Revised displacement")
+    before = store.path.read_bytes()
+    history = store.history("bay")
+    [original] = history["decisions"]
+    connect = StructuralEvidenceStore._connect
+
+    def read_only(self, **options):
+        assert not options.get("write"), "history opened a write connection"
+        return connect(self, **options)
+
+    def unexpected_plan(*args):
+        pytest.fail("history invoked the planner")
+
+    monkeypatch.setattr(StructuralEvidenceStore, "_connect", read_only)
+    monkeypatch.setattr("structural_transfer_demo.replay_panel", unexpected_plan)
+    reader = StructuralEvidenceStore(store.path)
+    assert reader.history("bay") == history
+    assert reader.list_decisions("bay") == [original]
+    assert reader.select_decision("bay", original["id"]) == original
+    assert reader.select_decision("bay", -1) is None
+    assert store.path.read_bytes() == before
 
 
 def test_retry_is_idempotent_and_records_same_action_successor(store):
