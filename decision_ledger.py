@@ -1,7 +1,6 @@
 """Present persisted decisions and corrections from the local history store."""
 from html import escape
-import json
-from math import isfinite
+from math import ceil, floor, isfinite
 from urllib.parse import quote
 
 
@@ -22,9 +21,7 @@ VALUES = {"before_mm": ("Before-pilot displacement", " mm"), "after_mm": ("After
 UNCERTAINTIES = {"displacement_error": ("Displacement uncertainty per reading", " mm"),
                  "stiffness_error": ("Stiffness uncertainty", ""), "error_bound": ("Bench uncertainty", ""),
                  "sigma": ("Measurement uncertainty", "")}
-ACTION_RANGES = {"structural_intervention": "What the model expects if repaired",
-                 "sensor_correction": "What the model expects if sensor corrected",
-                 "defer": "What the model expects if deferred"}
+ACTION_RANGES = {"structural_intervention": "Repair", "sensor_correction": "Correct sensor", "defer": "Defer"}
 RANGE_BASES = {"before_pilot": "Action ranges use the model run before the pilot check.",
                "pilot_qualified": "Action ranges include the modeled pilot and bench efficacy bounds."}
 
@@ -113,64 +110,89 @@ def _readings(fields):
     ) + "</dl>"
 
 
+def _bounds(value):
+    return (isinstance(value, (list, tuple)) and len(value) == 2
+            and all(_number(item) for item in value) and value[0] <= value[1])
+
+
 def _interval(bounds):
-    if not bounds:
+    if not _bounds(bounds):
         return "Unavailable"
-    return f"{bounds[0]:.6g}–{bounds[1]:.6g} mm"
+    return f'<span title="{bounds[0]} to {bounds[1]} mm">{bounds[0]:.4f}–{bounds[1]:.4f} mm</span>'
 
 
-def _scene_details(trace, *, correction=False):
-    ranges = {} if correction else trace.get("model_ranges", {})
-    intervals = ranges.get("action_intervals_mm", {})
+def _scene_details(trace, *, correction=False, record_label="Latest record"):
+    ranges = {} if correction else (trace.get("model_ranges") or {})
+    intervals = ranges.get("action_intervals_mm") or {}
     pilot = _pilot(trace)
     measurement = pilot.get("values", {}).get("after_mm")
     uncertainty = pilot.get("uncertainty", {}).get("displacement_error")
-    if _number(uncertainty):
-        uncertainty_text = f" · {_measurement(uncertainty, ' mm', uncertainty=True)} per reading"
-    else:
-        uncertainty_text = ""
-    outcome = trace.get("outcome") if ranges else None
+    uncertainty_text = (f"±{uncertainty:g} mm per reading" if _number(uncertainty) else "Uncertainty unavailable")
+    reading_text = (f'<strong title="{measurement} mm">{measurement:.4f} mm</strong>'
+                    if _number(measurement) else "<strong>Unavailable</strong>")
+    outcome = trace.get("outcome") or LEGACY_ACTIONS.get(trace.get("action"))
     if correction:
         summary = "Reassessment pending" if trace.get("status") == "pending" else "Correction recorded"
     else:
         summary = outcome or "Unavailable"
-    reason = f'<p data-fork-reason>{_text(trace.get("reason"))}</p>' if outcome == "Cannot assess" else ""
+    reason = trace.get("reason") or "Unavailable"
+    conflict = CONFLICTS.get(trace.get("conflict")) if trace.get("conflict") != "none" and not correction else None
+    explanation = (f'<p class="fork-explanation">{_text(conflict)}</p>'
+                   f'<details class="fork-reason"><summary>Planner reason</summary><p data-fork-reason>{_text(reason)}</p></details>'
+                   if conflict else f'<p class="fork-explanation" data-fork-reason>{_text(reason)}</p>')
     basis = RANGE_BASES.get(ranges.get("basis"))
-    explanation = f'<p>{basis} Ranges show the 5th to 95th percentiles of modeled displacement.</p>' if basis else ""
+    valid = [interval for interval in intervals.values() if _bounds(interval)] if basis else []
+    low = floor(min(0, *(interval[0] for interval in valid)) * 5) / 5 if valid else 0
+    high = ceil(max(.2, *(interval[1] for interval in valid)) * 5) / 5 if valid else 1
+    rows = []
+    for action, label in ACTION_RANGES.items():
+        bounds = intervals.get(action)
+        if basis and _bounds(bounds):
+            start, end = bounds
+            bar = f'<span class="range-bar" data-low="{start}" data-high="{end}" hidden></span>'
+            value = _interval(bounds)
+        else:
+            bar, value = "", "Unavailable"
+        rows.append(f'<div class="range-row" data-action="{action}"><b>{label}</b>'
+                    f'<span class="range-track" aria-hidden="true">{bar}</span><span>{value}</span></div>')
+    ticks = ''.join(f'<span>{low + (high-low)*i/4:.3g}</span>' for i in range(5)) if valid else ""
     variants = []
-    for envelope in ranges.get("pilot_envelopes", []):
-        flag = "Compatible" if envelope["compatible"] else "Not compatible"
-        variants.append(f"""<div class="fork-variant" data-compatible="{str(envelope['compatible']).lower()}">
-          <h4>{_text(envelope['model'])} <span>{flag}</span></h4>
-          {_readings([('Modeled before-pilot displacement', _interval(envelope['before'])),
-                      ('Modeled pilot reduction', _interval(envelope['reduction']))])}</div>""")
-    return f"""<div class="fork-actions">
-        <p class="fork-decision" data-fork-outcome>{_text(summary)}</p>{reason}
-        {_readings([('After-pilot reading', _measurement(measurement, ' mm') + uncertainty_text)])}
-        {_readings([(label, _interval(intervals.get(action))) for action, label in ACTION_RANGES.items()])}
+    for envelope in ranges.get("pilot_envelopes") or []:
+        compatibility = envelope.get("compatible")
+        flag = {True: "Compatible", False: "Not compatible"}.get(compatibility, "Unavailable")
+        variants.append(f"""<div class="fork-variant" data-compatible="{str(compatibility).lower()}">
+          <h4>{_text(envelope.get('model') or 'Variant unavailable')} <span>{flag}</span></h4>
+          {_readings([('Modeled before-pilot displacement', _interval(envelope.get('before'))),
+                      ('Modeled pilot reduction', _interval(envelope.get('reduction')))])}</div>""")
+    return f"""<header class="fork-summary">
+        <p class="fork-record" data-record-context>{_text(record_label)}</p>
+        <h2 class="fork-decision" data-fork-outcome>{_text(summary)}</h2>
         {explanation}
+      </header>
+      <section class="range-chart" aria-label="Modeled action ranges" data-axis-low="{low}" data-axis-high="{high}">
+        <h3>Modeled clean displacement by action <span>mm</span></h3>
+        <p>{_text(basis or 'Modeling basis unavailable.')} {'Intervals show the 5th to 95th percentiles.' if basis else ''}</p>
+        {''.join(rows)}<div class="range-axis" aria-hidden="true"><span></span><div>{ticks}</div><span></span></div>
+      </section>
+      <div class="pilot-rail" aria-label="Recorded after-pilot reading">
+        <h3>Recorded after-pilot reading</h3><div>{reading_text}<span>{_text(uncertainty_text)}</span></div>
+        <p>Measured on the pilot. Displayed separately from the modeled action ranges.</p>
       </div>
-      <div class="fork-pilot"><h3>Does the pilot result fit the model? <small>(pilot-compatible envelope, by mechanical variant)</small></h3>
+      <details class="fork-pilot"><summary>Pilot envelopes by mechanical variant</summary>
+        <p>Before-pilot displacement and pilot reduction are separate quantities.</p>
         {''.join(variants) or '<p>Unavailable</p>'}
-      </div>"""
+      </details>"""
 
 
 def _scene_snapshot(trace, *, correction=False):
-    ranges = {} if correction else trace.get("model_ranges", {})
-    pilot = _pilot(trace)
-    measurement = pilot.get("values", {}).get("after_mm")
-    uncertainty = pilot.get("uncertainty", {}).get("displacement_error")
-    data = dict(intervals=ranges.get("action_intervals_mm", {}), reading=measurement if _number(measurement) else None,
-                uncertainty=uncertainty if _number(uncertainty) else None, envelopes=ranges.get("pilot_envelopes", []),
-                outcome=trace.get("outcome") if ranges else None, action=trace.get("action"), reason=trace.get("reason"))
-    payload = escape(json.dumps(data, allow_nan=False), quote=True)
-    return f'<template data-fork-record="{payload}">{_scene_details(trace, correction=correction)}</template>'
+    return f'<template data-fork-record>{_scene_details(trace, correction=correction)}</template>'
 
 
 def _fork(history, controls, filmstrip):
     pending = history.get("pending_decision")
     entries = history["decisions"]
     latest = pending or (entries[-1]["trace"] if entries else {})
+    selected = f"Latest decision · #{latest['decision_id']}" if entries and not pending else "Pending correction" if pending else "No recorded decision"
     return f"""<section class="fork" aria-labelledby="fork-title" data-fork>
       <header><h2 id="fork-title">The Fork</h2>
         <div class="fork-scrub" data-fork-controls hidden>
@@ -178,21 +200,20 @@ def _fork(history, controls, filmstrip):
           <input id="fork-position" type="range" min="0" max="0" value="0" step="1">
           <output for="fork-position" data-fork-position></output>
         </div></header>
-      <div class="fork-layout{' has-controls' if controls else ''}">
+      <div class="fork-layout ledger-wrap">
+        <div class="fork-details" data-fork-details>{_scene_details(latest, correction=bool(pending), record_label=selected)}</div>
         <figure class="fork-figure">
+          <figcaption>Illustrative bridge</figcaption>
           <div class="fork-viewport" data-fork-viewport>
             <canvas data-fork-bridge aria-hidden="true"></canvas>
-            <canvas data-fork-overlay aria-hidden="true"></canvas>
-            <p class="fork-scale">Displacement exaggerated ×6,000, modeled, illustrative geometry</p>
-            <div class="fork-poster" aria-hidden="true"><p data-poster-outcome></p><p data-poster-reason></p></div>
-            <p class="fork-unavailable" data-fork-unavailable hidden>Scene unavailable. Recorded ranges remain below.</p>
+            <p class="fork-unavailable" data-fork-unavailable hidden>Bridge view unavailable. Recorded ranges remain visible.</p>
           </div>
-          <figcaption>Amber marks the measured reading. Glass bands show what the model expects after each action.</figcaption>
+          <label class="bridge-picker" hidden>Inspect component <select data-bridge-component></select></label>
+          <p class="bridge-note" data-bridge-note>Study bay · Recorded evidence shown in the chart and ledger.</p>
+          {controls}
         </figure>
-        {controls}
       </div>
       {filmstrip}
-      <div class="fork-details" data-fork-details>{_scene_details(latest, correction=bool(pending))}</div>
     </section>"""
 
 
@@ -326,7 +347,7 @@ def render_ledger(history):
   <aside class="ledger-boundary" aria-label="Claim boundaries"><p class="ledger-wrap">
     <strong>Read this first</strong> {_text(BOUNDARY_TEXT)}</p></aside>
   <main>
-    <header class="ledger-intro ledger-wrap"><h1>An unusual displacement reading in the study bay</h1><p>Case <code>{_text(case['name'])}</code></p></header>
+    <header class="ledger-intro ledger-wrap"><h1>Decision history</h1><p>Case <code>{_text(case['name'])}</code></p></header>
     {_fork(history, controls, filmstrip)}
     <div class="ledger-desk ledger-wrap">
       <section class="ledger-timeline" aria-label="Recorded decisions and corrections">

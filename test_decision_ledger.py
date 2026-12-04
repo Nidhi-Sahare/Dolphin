@@ -9,7 +9,7 @@ import pytest
 import structural_transfer_demo as demo
 import causaltwin_transfer as transfer
 from causaltwin_replay import PANELS, calculate_replay, replay_configuration, replay_panel
-from decision_ledger import _story, render_ledger
+from decision_ledger import _scene_details, _story, render_ledger
 from structural_evidence_store import StructuralEvidenceStore
 from test_structural_history_page import evidence_store, fetch, live_server
 
@@ -83,7 +83,7 @@ def test_ledger_accepts_trace_with_reading_fields_absent(evidence_store):
     del pilot["timestamp"]
     page = render_ledger(history)
     assert "Not recorded" in page
-    assert '<h1>An unusual displacement reading in the study bay</h1>' in page
+    assert '<h1>Decision history</h1>' in page
 
 
 def test_stories_use_only_the_selected_records_and_report_missing_values():
@@ -99,6 +99,32 @@ def test_stories_use_only_the_selected_records_and_report_missing_values():
     assert check in _story({"reason": check}, "Cannot assess")
     assert "falls outside" not in _story(dict(correction, conflict="bench-vs-target"), "Defer", parent)
     assert "falls outside" in _story(dict(correction, conflict="sensor-vs-structural"), "Defer", parent)
+
+
+def test_chart_projects_recorded_values_and_separate_quantities(evidence_store):
+    def check(trace, html):
+        for interval in trace['model_ranges']['action_intervals_mm'].values():
+            low, high = interval
+            assert f'data-low="{low}" data-high="{high}"' in html
+            assert f'title="{low} to {high} mm">{low:.4f}–{high:.4f} mm' in html
+        block = html.split('<div class="pilot-rail"', 1)[1]
+        pilot = next(row for row in trace['evidence'] if 'after_mm' in row['values'])
+        assert f'title="{pilot["values"]["after_mm"]} mm"' in block
+        assert f'±{pilot["uncertainty"]["displacement_error"]:g} mm per reading' in block
+        assert len(html.split('data-axis-low=')) == 2
+        for variant in trace['model_ranges']['pilot_envelopes']:
+            left = 'data-compatible="' + str(variant['compatible']).lower() + '">'
+            section = next(part for part in block.split(left)[1:] if f'<h4>{variant["model"]} ' in part)
+            before, reduction = (f'{lo} to {hi} mm' for lo, hi in (variant['before'], variant['reduction']))
+            assert f'Modeled before-pilot displacement</dt><dd><span title="{before}"' in section
+            assert f'Modeled pilot reduction</dt><dd><span title="{reduction}"' in section
+
+    original = evidence_store.history('bay-a')['decisions'][0]['trace']
+    check(original, _scene_details(original))
+    demo.correct_displacement(evidence_store, 'bay-a', .88, 'Audit correction')
+    assert demo.reassess(evidence_store, 'bay-a') == 'published'
+    final = evidence_store.history('bay-a')['decisions'][-1]['trace']
+    check(final, _scene_details(final))
 
 
 def test_worker_failure_keeps_pending_and_local_page_can_resume(evidence_store, monkeypatch):
@@ -184,12 +210,13 @@ def test_old_record_ranges_stay_unavailable_after_publishing_new_decision(tmp_pa
         previous_bytes = db.execute("SELECT * FROM decisions WHERE id = ?", (legacy["id"],)).fetchone()
     with live_server(store.path) as base:
         before_html, _ = fetch(base, PATH)
-        assert 'What the model expects if repaired</dt><dd>Unavailable</dd>' in before_html
-        assert 'data-fork-outcome>Unavailable<' in before_html
+        assert 'data-action="structural_intervention"><b>Repair</b>' in before_html
+        assert '<span class="range-track" aria-hidden="true"></span><span>Unavailable</span>' in before_html
+        assert 'data-fork-outcome>Repair<' in before_html
         queued = json.loads(fetch(base, CORRECT, dict(case="bay-a", after_mm="0.88", uncertainty="0.004"))[0])
         fetch(base, RUN, dict(case="bay-a", revision=queued["pending_revision"]))
         page, _ = fetch(base, PATH)
-        assert 'What the model expects if repaired</dt><dd>Unavailable</dd>' in page
+        assert '<span class="range-track" aria-hidden="true"></span><span>Unavailable</span>' in page
         assert 'data-compatible="false"' in page
 
     original, successor = store.list_decisions("bay-a")

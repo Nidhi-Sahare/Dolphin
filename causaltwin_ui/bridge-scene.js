@@ -646,12 +646,11 @@ export function createBayView(canvas, useCanvas) {
   const geometry = bridgeGeometry(investigationScene);
   const draw = useCanvas ? createCanvasFallback(canvas,geometry,investigationScene) : createWebGL(canvas,geometry,investigationScene);
   if (!draw) return null;
-  const bay = geometry.components.get("bay");
-  return function render(focusBay, approach = 0, lowDetail = false) {
+  function render(componentId) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return null;
-    const ratio = Math.min(window.devicePixelRatio || 1, lowDetail ? 1 : 1.5);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     const pixelWidth = Math.round(width * ratio);
     const pixelHeight = Math.round(height * ratio);
     if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -659,15 +658,12 @@ export function createBayView(canvas, useCanvas) {
       canvas.height = pixelHeight;
     }
     const aspect = width / height;
-    const camera = cameraBasis([-.4,.27,Math.max(33,30/aspect) * (1-.13*approach),-4-2*approach,6.5,0],aspect);
-    draw(camera,focusBay ? bay : null);
-    return (point) => {
-      const relative = sub(point,camera.eye);
-      const depth = dot(relative,camera.forward);
-      return [width/2 + dot(relative,camera.right)*focal*height/(2*depth),
-        height/2 - dot(relative,camera.up)*focal*height/(2*depth)];
-    };
-  };
+    const camera = cameraBasis([-.4,.31,Math.max(31,31/aspect),0,4,0],aspect);
+    draw(camera,geometry.components.get(componentId));
+    return true;
+  }
+  render.components = [...geometry.components.values()];
+  return render;
 }
 
 const studioRoot = document.querySelector("[data-bridge]");

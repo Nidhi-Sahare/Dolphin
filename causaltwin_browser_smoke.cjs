@@ -33,12 +33,18 @@ async function main() {
       };
     });
     const target = process.argv[2] || "http://127.0.0.1:8765";
+    const initialPlan = page.waitForResponse(response => new URL(response.url()).pathname === "/api/decision");
     await page.goto(new URL("/investigation", target).href);
     async function recommendation(expected) {
       await page.getByRole("heading", {name: expected, exact: true, level: 2}).waitFor();
       assert.equal(await page.locator("#decision").textContent(), expected);
     }
     await recommendation("Correct sensor gain");
+    const report = (await (await initialPlan).json()).replay;
+    assert(await page.getByText("Probability within the declared models. It does not account for errors in the model itself.",
+      {exact: true}).isVisible());
+    assert.deepEqual(await page.locator("#explanations progress").evaluateAll(items => items.map(item => item.value)),
+      report.explanations.map(item => item.posterior));
     const studio = page.locator("#studio");
     const canvas = page.locator("canvas");
     const inspector = page.locator("#component-inspector");
