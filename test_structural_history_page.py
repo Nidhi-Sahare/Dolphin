@@ -141,7 +141,7 @@ def test_history_keeps_prior_action_visible_when_worker_fails(evidence_store, mo
 
 
 def test_existing_pages_and_apis_are_identical_with_history_enabled(evidence_store):
-    static = ("/", "/transfer", "/api/scenarios", "/api/transfer-scenarios")
+    static = ("/investigation", "/transfer", "/api/scenarios", "/api/transfer-scenarios")
     replay = [("/api/transfer-replay", {"scenario": scenario, "stage": stage})
               for scenario in ("consistent", "conflict", "unresolved") for stage in ("initial", "target")]
     with live_server() as default, live_server(evidence_store.path) as enabled:
@@ -157,3 +157,23 @@ def test_existing_pages_and_apis_are_identical_with_history_enabled(evidence_sto
             assert default_body == enabled_body
         for path, payload in [("/api/decision", {"scenario": "sensor"}), *replay]:
             assert fetch(default, path, payload) == fetch(enabled, path, payload)
+
+
+def test_history_landing_is_read_only_and_supports_databases_without_demo_case(evidence_store, tmp_path, monkeypatch):
+    other = StructuralEvidenceStore(tmp_path / "other.sqlite", create=True)
+    register(other, "another-bay", "other")
+
+    def unexpected_plan(*args):
+        pytest.fail("opening history called the planner")
+
+    monkeypatch.setattr("causaltwin_server.calculate_replay", unexpected_plan)
+    monkeypatch.setattr("structural_transfer_demo.replay_panel", unexpected_plan)
+    before = evidence_store.path.read_bytes()
+    with live_server(evidence_store.path) as base:
+        page, _ = fetch(base, "/")
+        assert 'id="fork-title">The Fork' in page
+    assert evidence_store.path.read_bytes() == before
+    with live_server(other.path) as base:
+        assert 'action="/decision-history"' in fetch(base, "/")[0]
+    with live_server() as base:
+        assert 'id="studio-title">Bridge diagnosis' in fetch(base, "/")[0]

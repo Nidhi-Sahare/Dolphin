@@ -11,7 +11,7 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1260, height: 860 }, acceptDownloads: true, reducedMotion: "reduce" });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(process.argv[2] || "http://127.0.0.1:8765");
+    await page.goto(new URL("/investigation", process.argv[2] || "http://127.0.0.1:8765").href);
     const request = (stage) => page.waitForResponse((response) =>
       response.url().endsWith("/api/transfer-replay") && response.request().postDataJSON().stage === stage);
     const check = page.getByRole("button", { name: "Reveal target check" });

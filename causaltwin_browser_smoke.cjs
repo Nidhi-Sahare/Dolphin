@@ -33,7 +33,7 @@ async function main() {
       };
     });
     const target = process.argv[2] || "http://127.0.0.1:8765";
-    await page.goto(target);
+    await page.goto(new URL("/investigation", target).href);
     async function recommendation(expected) {
       await page.getByRole("heading", {name: expected, exact: true, level: 2}).waitFor();
       assert.equal(await page.locator("#decision").textContent(), expected);

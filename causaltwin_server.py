@@ -17,7 +17,8 @@ from structural_history_page import render_history, render_history_entry
 from structural_transfer_demo import correct_displacement, reassess
 
 ASSETS = Path(__file__).with_name("causaltwin_ui")
-PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
+PAGES = {"/": ("index.html", "text/html"), "/investigation": ("index.html", "text/html"),
+         "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
@@ -25,7 +26,7 @@ PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css")
          "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
          "/decision-fork.js": ("decision-fork.js", "text/javascript"),
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
-HISTORY_NAVIGATION = b'<a href="/decision-history/open">Decision history</a>'
+HISTORY_NAVIGATION = b'<a href="/">Decision history</a>'
 HISTORY_ACTIONS = {"/api/decision-history/correct", "/api/decision-history/run"}
 
 
@@ -88,7 +89,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(json.dumps(value, allow_nan=False).encode(), "application/json", status)
 
     def do_GET(self):
-        if self.path in PAGES:
+        if self.path == "/" and getattr(self.server, "history_store", None) is not None:
+            self.send_history(render_ledger, landing=True)
+        elif self.path in PAGES:
             file, kind = PAGES[self.path]
             content = (ASSETS / file).read_bytes()
             if kind == "text/html" and getattr(self.server, "history_store", None) is not None:
@@ -105,13 +108,14 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_json({"error": "Unknown route"}, 404)
 
-    def send_history(self, render):
+    def send_history(self, render, *, landing=False):
         store = getattr(self.server, "history_store", None)
         if store is None:
             self.send_json({"error": "Unknown route"}, 404)
             return
         try:
-            parameters = parse_qs(self.path.partition("?")[2], keep_blank_values=True, max_num_fields=2)
+            parameters = ({"case": ["bay-a"]} if landing else
+                          parse_qs(self.path.partition("?")[2], keep_blank_values=True, max_num_fields=2))
             case_ids = parameters.get("case", [])
             if set(parameters) != {"case"} or len(case_ids) != 1 or not case_ids[0].strip():
                 raise ValueError("invalid case query")
@@ -121,6 +125,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             page = render(store.history(case_ids[0]))
         except UnknownCase:
+            if landing:
+                self.send_bytes(render_history_entry().encode("utf-8"), "text/html")
+                return
             self.send_json({"error": "Case not found"}, 404)
             return
         except (OSError, sqlite3.Error, ValueError):

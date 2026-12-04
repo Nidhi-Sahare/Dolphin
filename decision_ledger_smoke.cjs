@@ -114,14 +114,13 @@ async function checkHistoryFirst(browser) {
   try {
     const navigation = page.getByRole("navigation", { name: "Main navigation" });
     const firstLink = navigation.getByRole("link").first();
-    for (const path of ["/transfer", "/"]) {
+    for (const path of ["/transfer", "/investigation"]) {
       assert((await page.goto(`${base}${path}`)).ok());
       assert.equal(await firstLink.textContent(), "Decision history");
     }
     await firstLink.click();
-    await page.getByLabel("Case name").fill("bay-a");
-    await page.getByRole("button", { name: "Open history" }).click();
     await page.getByRole("heading", { name: "The Fork" }).waitFor();
+    assert.equal(new URL(page.url()).pathname, "/");
     assert.equal(await firstLink.getAttribute("aria-current"), "page");
     assert(await page.getByRole("complementary", { name: "Claim boundaries" }).isVisible());
   } finally {
