@@ -151,6 +151,8 @@ def test_existing_pages_and_apis_are_identical_with_history_enabled(evidence_sto
             assert default_type == enabled_type
             if default_type == "text/html":
                 assert HISTORY_NAVIGATION.decode() in enabled_body
+                nav = enabled_body.split('<nav aria-label="Main navigation">', 1)[1].split("</nav>", 1)[0]
+                assert nav.lstrip().startswith(HISTORY_NAVIGATION.decode())
                 enabled_body = enabled_body.replace(HISTORY_NAVIGATION.decode(), "<!-- history-navigation -->")
             assert default_body == enabled_body
         for path, payload in [("/api/decision", {"scenario": "sensor"}), *replay]:

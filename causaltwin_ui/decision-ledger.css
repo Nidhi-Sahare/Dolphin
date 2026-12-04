@@ -21,6 +21,7 @@ code { font: .9em var(--mono); }
 .ledger-wrap { width: min(1100px, calc(100% - 64px)); margin-inline: auto; }
 .ledger-top > div { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .ledger-top nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 24px; color: var(--muted); font-size: .84rem; }
+.ledger-top [aria-current="page"] { color: var(--accent); }
 .ledger-brand { font-size: 1.28rem; font-weight: 700; letter-spacing: -.055em; text-decoration: none; }
 .ledger-boundary { position: sticky; top: 0; z-index: 2; background: #201e1a; border-block: 1px solid var(--line); }
 .ledger-boundary ul { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; list-style: none; padding: 9px 0; color: var(--accent); font: .76rem/1.5 var(--mono); }

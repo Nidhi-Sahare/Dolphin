@@ -109,6 +109,26 @@ async function checkGraphicsFailure(browser) {
   }
 }
 
+async function checkHistoryFirst(browser) {
+  const page = await browser.newPage();
+  try {
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    const firstLink = navigation.getByRole("link").first();
+    for (const path of ["/transfer", "/"]) {
+      assert((await page.goto(`${base}${path}`)).ok());
+      assert.equal(await firstLink.textContent(), "Decision history");
+    }
+    await firstLink.click();
+    await page.getByLabel("Case name").fill("bay-a");
+    await page.getByRole("button", { name: "Open history" }).click();
+    await page.getByRole("heading", { name: "The Fork" }).waitFor();
+    assert.equal(await firstLink.getAttribute("aria-current"), "page");
+    assert(await page.getByRole("complementary", { name: "Claim boundaries" }).isVisible());
+  } finally {
+    await page.close();
+  }
+}
+
 async function checkContextLoss(browser) {
   const page = await browser.newPage();
   try {
@@ -126,6 +146,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CAUSALTWIN_CHROMIUM || undefined,
     args: noWebGL ? ["--disable-webgl"] : ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] });
   try {
+    await checkHistoryFirst(browser);
     for (const [index, demo] of cases.entries()) await checkLedger(browser, demo, index);
     if (!noWebGL) await checkContextLoss(browser);
     await checkGraphicsFailure(browser);

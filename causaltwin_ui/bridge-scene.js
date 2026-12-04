@@ -15,11 +15,27 @@ const colors = {
   rail: [.58, .60, .53], ground: [.217, .25, .25], grid: [.255, .29, .287],
   guide: [.295, .33, .32], shadow: [.13, .16, .16],
 };
+const defaultScene = {
+  colors, background: colors.ground, canvasBackground: "#373f3f",
+  highlight: [.85, .48, .29], dim: [.22, .25, .25], lightLevels: [.56, .47, .10],
+};
+const matteGround = [.094, .098, .091];
+const matteScene = {
+  ...defaultScene, background: matteGround, canvasBackground: "#181917",
+  colors: {...colors, ground: matteGround, grid: [.125, .13, .12], guide: [.125, .13, .12], shadow: [.066, .068, .063]},
+};
+const investigationScene = {
+  ...matteScene, highlight: [.94, .71, .51], dim: [.21, .21, .20], lightLevels: [.68, .33, .028],
+  colors: {
+    ...matteScene.colors, steel: [.45, .46, .44], gusset: [.34, .35, .33], concrete: [.57, .55, .51],
+    joint: [.39, .38, .35], road: [.28, .29, .27], paint: [.46, .44, .39], rail: [.43, .44, .41],
+  },
+};
 const light = unit([-4, 8, 5]);
 const degrees = Math.PI / 180;
 const focal = 1 / Math.tan(21 * degrees);
 
-function bridgeGeometry() {
+function bridgeGeometry({colors}) {
   const faces = [];
   const components = new Map([[studyBay.id, {...studyBay, index: 1, points: []}]]);
   function part(id, type, group) {
@@ -148,7 +164,7 @@ function cameraBasis(view, aspect) {
   return {eye, forward, right, up: cross(right, forward), aspect};
 }
 
-function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
+function createWebGL(canvas, geometry, scene) {
   const gl = canvas.getContext("webgl", {antialias: true, alpha: false});
   if (!gl) return null;
   function compile(type, source) {
@@ -162,7 +178,7 @@ function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
   gl.attachShader(program, compile(gl.VERTEX_SHADER, `
     attribute vec3 position, normal, color;
     attribute float component, bay, unlit;
-    uniform vec3 eye, forward, right, up, lightDirection;
+    uniform vec3 eye, forward, right, up, lightDirection, highlight, dim, lightLevels;
     uniform float aspect, focal, selection;
     varying vec3 shade;
     void main() {
@@ -170,12 +186,12 @@ function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
       float z = dot(relative, forward);
       gl_Position = vec4(dot(relative,right)*focal/aspect, dot(relative,up)*focal, 1.0126*z - 1.0063, z);
       bool selected = selection == 1.0 ? bay > 0.5 : selection > 1.0 && component == selection;
-      vec3 base = selected ? vec3(.85,.48,.29) : color;
-      float diffuse = .56 + .47*max(0.0, dot(normal,lightDirection));
+      vec3 base = selected ? highlight : color;
+      float diffuse = lightLevels.x + lightLevels.y*max(0.0, dot(normal,lightDirection));
       vec3 reflected = reflect(-lightDirection,normal);
-      float specular = .10*pow(max(0.0,dot(reflected,normalize(-relative))),18.0);
+      float specular = lightLevels.z*pow(max(0.0,dot(reflected,normalize(-relative))),18.0);
       vec3 lit = base * diffuse + specular;
-      if (selection > 0.0 && component > 0.0 && !selected) lit = mix(lit, vec3(.22,.25,.25), .23);
+      if (selection > 0.0 && component > 0.0 && !selected) lit = mix(lit, dim, .23);
       shade = mix(lit, color, unlit);
     }`));
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, `
@@ -202,12 +218,15 @@ function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
     gl.vertexAttribPointer(index, size, gl.FLOAT, false, 48, offset * 4);
     offset += size;
   }
-  const uniforms = Object.fromEntries(["eye","forward","right","up","aspect","focal","selection","lightDirection"]
+  const uniforms = Object.fromEntries(["eye","forward","right","up","aspect","focal","selection","lightDirection","highlight","dim","lightLevels"]
     .map((name) => [name, gl.getUniformLocation(program,name)]));
   gl.uniform3fv(uniforms.lightDirection, light);
+  gl.uniform3fv(uniforms.highlight, scene.highlight);
+  gl.uniform3fv(uniforms.dim, scene.dim);
+  gl.uniform3fv(uniforms.lightLevels, scene.lightLevels);
   gl.uniform1f(uniforms.focal, focal);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(...background,1);
+  gl.clearColor(...scene.background,1);
   return (camera, selected) => {
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -218,7 +237,7 @@ function createWebGL(canvas, geometry, background = [.217,.25,.25]) {
   };
 }
 
-function createCanvasFallback(canvas, geometry, background = "#373f3f") {
+function createCanvasFallback(canvas, geometry, scene) {
   const context = canvas.getContext("2d");
   if (!context) return null;
   return (camera, selected) => {
@@ -232,10 +251,11 @@ function createCanvasFallback(canvas, geometry, background = "#373f3f") {
     };
     function paint(face, points) {
       const highlighted = selected?.id === "bay" ? face.bay : Boolean(selected && selected === face.component);
-      const base = highlighted ? [.85,.48,.29] : face.color;
-      const diffuse = face.component ? .56 + .47*Math.max(0,dot(face.normal, light)) : 1;
+      const base = highlighted ? scene.highlight : face.color;
+      const [ambient, directional] = scene.lightLevels;
+      const diffuse = face.component ? ambient + directional*Math.max(0,dot(face.normal, light)) : 1;
       let tone = scale(base,diffuse);
-      if (selected && face.component && !highlighted) tone = mix(tone,colors.ground,.23);
+      if (selected && face.component && !highlighted) tone = mix(tone,scene.colors.ground,.23);
       context.fillStyle = "rgb(" + tone.map((v)=>Math.round(v*255)).join(",") + ")";
       context.beginPath();
       context.moveTo(...points[0].slice(0,2));
@@ -243,7 +263,7 @@ function createCanvasFallback(canvas, geometry, background = "#373f3f") {
       context.closePath();
       context.fill();
     }
-    context.fillStyle = background;
+    context.fillStyle = scene.canvasBackground;
     context.fillRect(0,0,width,height);
     for (const face of geometry.ground) {
       if (face.material !== "ground" && face.normal[1] > 0) paint(face,face.points.map(project));
@@ -303,7 +323,8 @@ function mount(root) {
     link.addEventListener("click", () => setExpanded(false));
   }
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const geometry = bridgeGeometry();
+  const scene = root.closest(".structural-matte") ? investigationScene : defaultScene;
+  const geometry = bridgeGeometry(scene);
   const {components} = geometry;
   const groups = new Map();
   for (const component of components.values()) {
@@ -319,14 +340,14 @@ function mount(root) {
 
   let draw;
   try {
-    draw = createWebGL(canvas,geometry);
+    draw = createWebGL(canvas,geometry,scene);
   } catch {
     const replacement = canvas.cloneNode();
     canvas.replaceWith(replacement);
     canvas = replacement;
   }
   const renderer = draw ? "webgl" : "canvas";
-  draw ||= createCanvasFallback(canvas,geometry);
+  draw ||= createCanvasFallback(canvas,geometry,scene);
   if (draw) root.dataset.renderer = renderer;
   let selected = null;
   let bayContent = [];
@@ -475,7 +496,7 @@ function mount(root) {
     draw = null;
   });
   canvas.addEventListener("webglcontextrestored", () => {
-    draw = createWebGL(canvas,geometry);
+    draw = createWebGL(canvas,geometry,scene);
     placeholder.hidden = !draw;
     invalidate();
   });
@@ -607,12 +628,8 @@ export function bayReadings(rows) {
 }
 
 export function createBayView(canvas, useCanvas) {
-  const geometry = bridgeGeometry();
-  const background = [.094,.098,.091];
-  geometry.ground = geometry.ground.map((face) => ({...face,
-    color: face.material === "ground" ? background : face.material === "shadow" ? [.066,.068,.063] : [.125,.13,.12],
-  }));
-  const draw = useCanvas ? createCanvasFallback(canvas,geometry,"#181917") : createWebGL(canvas,geometry,background);
+  const geometry = bridgeGeometry(matteScene);
+  const draw = useCanvas ? createCanvasFallback(canvas,geometry,matteScene) : createWebGL(canvas,geometry,matteScene);
   if (!draw) return null;
   const bay = geometry.components.get("bay");
   return function render(focusBay) {

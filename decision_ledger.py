@@ -2,6 +2,7 @@
 from html import escape
 import json
 from math import isfinite
+from urllib.parse import quote
 
 
 BOUNDARIES = ("Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only")
@@ -258,7 +259,8 @@ def render_ledger(history):
 <body class="decision-ledger">
   <header class="ledger-top"><div class="ledger-wrap">
     <a class="ledger-brand" href="/">SwarmMind</a>
-    <nav aria-label="Main navigation"><a href="/transfer">Transfer investigation</a>
+    <nav aria-label="Main navigation"><a href="/decision-history?case={quote(case['name'], safe='')}" aria-current="page">Decision history</a>
+      <a href="/">Structural investigation</a><a href="/transfer">Transfer investigation</a>
       <a href="/decision-history/open">Open case</a></nav>
   </div></header>
   <aside class="ledger-boundary" aria-label="Claim boundaries"><ul class="ledger-wrap">{boundary}</ul></aside>
