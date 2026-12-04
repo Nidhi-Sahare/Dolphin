@@ -11,6 +11,7 @@ from structural_evidence_store import StructuralEvidenceStore, TARGET
 
 
 SCENARIO = "consistent"
+KEEP_UNCERTAINTY = object()
 
 
 def register(store, name, scope, stage="target"):
@@ -79,6 +80,10 @@ def reassess(store, name):
         return "no_pending_job"
     try:
         inputs = _inputs(job)
+        if job["previous"]:
+            previous = json.loads(job["previous"]["result"])["decision"]
+            if previous.get("outcome") != "Cannot assess":
+                inputs["configuration"]["previous_action"] = previous["action"]
         result = replay_panel(inputs["panel"], inputs["request"], inputs["configuration"])
         explanation = _explanation(job["previous"], inputs, result)
     except Exception as exc:
@@ -89,18 +94,17 @@ def reassess(store, name):
     return "published"
 
 
-def correct_displacement(store, name, after_mm, reason):
+def correct_displacement(store, name, after_mm, reason, *, uncertainty=KEEP_UNCERTAINTY):
     if not isfinite(after_mm) or after_mm < 0:
         raise ValueError("corrected displacement must be a finite nonnegative value")
 
     def change(payload):
         # This opt-in workflow is the authority for its synthetic fixture only.
         data = payload["reading"][1]
-        if after_mm < data["displacement_error"]:
+        error = data["displacement_error"] if uncertainty is KEEP_UNCERTAINTY else uncertainty
+        if after_mm < error:
             raise ValueError("corrected displacement is below the declared error bound")
-        if after_mm == data["after_mm"]:
-            return payload
-        data["after_mm"] = after_mm
+        data.update(after_mm=after_mm, displacement_error=error)
         receipt = payload["receipt"]
         receipt["digest"] = commitment(observation(payload["reading"]), receipt["captured_at"])
         return payload
@@ -119,6 +123,8 @@ def main():
     correct = commands.add_parser("correct", help="queue reassessment of an already revealed synthetic pilot")
     correct.add_argument("case")
     correct.add_argument("--after-mm", type=float, required=True)
+    correct.add_argument("--uncertainty", type=float, default=KEEP_UNCERTAINTY,
+                         help="displacement uncertainty per reading in mm")
     correct.add_argument("--reason", required=True)
     commands.add_parser("run", help="run one pending job for the named case").add_argument("case")
     commands.add_parser("show", help="read immutable decisions and current job status").add_argument("case")
@@ -129,7 +135,7 @@ def main():
         if args.command == "add":
             outcome = register(store, args.case, args.scope, args.stage)
         elif args.command == "correct":
-            correct_displacement(store, args.case, args.after_mm, args.reason)
+            correct_displacement(store, args.case, args.after_mm, args.reason, uncertainty=args.uncertainty)
         elif args.command == "run":
             outcome = reassess(store, args.case)
         report = store.history(args.case)

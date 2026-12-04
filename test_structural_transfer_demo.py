@@ -72,6 +72,25 @@ def test_retry_is_idempotent_and_records_same_action_successor(store):
     assert explanation["transfer_status"] == "supported_under_protocol"
 
 
+@pytest.mark.parametrize(("corrected", "outcome"), [
+    (.8075, "Recommendation unchanged"),
+    (.88, "Defer"),
+])
+def test_corrected_value_and_uncertainty_reach_the_planner(store, corrected, outcome):
+    assert register(store, "bay", "episode") == "published"
+    assert store.history("bay")["decisions"][0]["result"]["decision"]["outcome"] == "Repair"
+
+    correct_displacement(store, "bay", corrected, "Revised displacement", uncertainty=.0035)
+    assert reassess(store, "bay") == "published"
+
+    result = store.history("bay")["decisions"][-1]["result"]
+    assert result["target"]["observation"]["after_mm"] == corrected
+    assert result["target"]["observation"]["displacement_error"] == .0035
+    assert result["decision"]["outcome"] == outcome
+    if outcome == "Defer":
+        assert result["decision"]["reason"] == result["transfer"]["reasons"][0]
+
+
 def test_newer_revision_during_reassessment_prevents_stale_publication(store, monkeypatch):
     register(store, "bridge", "episode")
     first = store.history("bridge")["decisions"][0]
