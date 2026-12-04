@@ -6,6 +6,7 @@ from pathlib import Path
 from causaltwin_boundary import Calibration, Receipt, TrustSnapshot, acquire_with_boundary
 from causaltwin_independent import Acquisition, BenchOutcome, BenchProtocol, Instrument, Offer, OperatingPoint, TransferDomain
 from causaltwin_transfer import PilotProtocol, TargetPilot, acquire_transfer
+from causaltwin import DEFAULT_SETTINGS
 
 PANELS = json.loads(Path(__file__).with_name("transfer_replay_fixtures.json").read_text(encoding="utf-8"))
 PROTOCOL = BenchProtocol(("bench_A", "bench_B", "replicate-A"))
@@ -121,5 +122,8 @@ def replay_panel(panel, request, configuration):
                       acquisition_cost=result["acquisition_cost"], **result["recommendation"]),
         transfer=transfer, evidence=result["evidence"], trust_rejections=result["trust_rejections"],
         purchases=result["purchases"],
-        assumptions=dict(operating_point=asdict(point), protocol=asdict(protocol), pilot=asdict(pilot_protocol)),
+        assumptions=dict(operating_point=asdict(point), protocol=asdict(protocol), pilot=asdict(pilot_protocol),
+                         mechanics=result["analysis"]["mechanics"], utility=asdict(DEFAULT_SETTINGS),
+                         reliability=result["analysis"]["settings"], synthetic=True, fixed_causal_model=True,
+                         full_dose_safety_established=False),
     )

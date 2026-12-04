@@ -129,12 +129,14 @@ def _pilot_interval(row, protocol, bench_protocol, point, models):
 OUTCOMES = {"structural_intervention": "Repair", "defer": "Defer", "sensor_correction": "Correct sensor"}
 
 
-def _recommendation(action, previous_action, reason, unavailable=None):
+def _recommendation(action, previous_action, reason, unavailable=None, conflict="none"):
     if unavailable:
-        return dict(outcome="Cannot assess", reason=unavailable)
-    if action != "defer" and action == previous_action:
-        return dict(outcome="Recommendation unchanged", reason=reason)
-    return dict(outcome=OUTCOMES[action], reason=reason)
+        outcome, reason = "Cannot assess", unavailable
+    elif action != "defer" and action == previous_action:
+        outcome = "Recommendation unchanged"
+    else:
+        outcome = OUTCOMES[action]
+    return dict(outcome=outcome, reason=reason, conflict=conflict)
 
 
 def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode, protocol, pilot_protocol,
@@ -203,6 +205,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
         return None,None,"required observation unavailable or wrong type"
 
     unavailable = None
+    conflict = "none"
     if "replicate_bench" in added:
         extra, instrument, reason = buy("replicate_bench", BenchOutcome)
         if extra:
@@ -228,11 +231,14 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
                 pilot,pilot_protocol,protocol,point,[model for model in models if model.name in plausible])
             if reason in (PILOT_DOMAIN_ERROR, PILOT_EFFICACY_ERROR):
                 unavailable = reason
+            elif reason == "measured target response conflicts with mechanical models":
+                conflict = "sensor-vs-structural"
             assessment["compatibility"] = checks
             if interval:
                 intervals.append(interval)
                 if not _overlap(intervals):
                     reason = "target attainment conflicts with bench efficacy"
+                    conflict = "bench-vs-target"
             if not reason:
                 # Intersect eligibility by retaining the conservative hull for utility.
                 low, high = min(lo for lo,_ in intervals),max(hi for _,hi in intervals)
@@ -259,4 +265,4 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
     reason = (assessment["reasons"][0] if assessment["reasons"] else
               "The synthetic pilot is compatible under the declared protocol and repair passes the modeled checks")
     return {**report, "decision":final, "acquisition_cost":spent, "transfer":assessment,
-            "recommendation": _recommendation(final, previous_action, reason, unavailable)}
+            "recommendation": _recommendation(final, previous_action, reason, unavailable, conflict)}

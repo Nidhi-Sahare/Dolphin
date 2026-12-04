@@ -35,16 +35,53 @@ SCHEMA = (
         PRIMARY KEY(case_name, revision)
     )""",
 )
-DECISION_GUARDS = tuple(
-    f"""CREATE TRIGGER IF NOT EXISTS decisions_no_{operation.lower()}
-        BEFORE {operation} ON decisions
+PENDING_SCHEMA = """CREATE TABLE IF NOT EXISTS pending_decisions (
+    case_name TEXT NOT NULL REFERENCES cases(name), revision INTEGER NOT NULL,
+    predecessor INTEGER REFERENCES decisions(id), trace TEXT NOT NULL,
+    PRIMARY KEY(case_name, revision)
+)"""
+DECISION_GUARDS = (PENDING_SCHEMA,) + tuple(
+    f"""CREATE TRIGGER IF NOT EXISTS {table}_no_{operation.lower()}
+        BEFORE {operation} ON {table}
         BEGIN SELECT RAISE(ABORT, 'decision records are append-only'); END"""
+    for table in ("decisions", "pending_decisions")
     for operation in ("UPDATE", "DELETE")
 )
 
 
 def encode(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _evidence(readings, receipts):
+    capture_times = {}
+    for receipt in receipts:
+        capture_times.setdefault(receipt["acquisition"], []).append(receipt["captured_at"])
+    entries = []
+    for row in readings:
+        times = capture_times.get(row["acquisition"], [])
+        entries.append(dict(
+            acquisition=row["acquisition"], source=row["source"], timestamp=times[0] if len(times) == 1 else None,
+            values={key: row[key] for key in ("value", "before_mm", "after_mm", "before_k", "after_k", "fraction")
+                    if key in row},
+            uncertainty={key: row[key] for key in ("sigma", "error_bound", "displacement_error", "stiffness_error")
+                         if key in row},
+            accepted=row.get("accepted"), observation=row,
+        ))
+    return entries
+
+
+def _trace(inputs, result):
+    decision = result["decision"]
+    transfer = result["transfer"]
+    readings = [*result["evidence"], *(dict(row, accepted=True) for row in transfer["evidence"])]
+    target = result["target"]["observation"]
+    if target and not any(row["acquisition"] == target["acquisition"] for row in readings):
+        readings.append(dict(target, accepted=False))
+    return dict(outcome=decision.get("outcome"), action=decision["action"],
+                reason=decision.get("reason") or next(iter(transfer["reasons"]), None),
+                evidence=_evidence(readings, inputs["panel"]["receipts"]), assumptions=result["assumptions"],
+                conflict=decision.get("conflict"))
 
 
 class UnknownCase(ValueError):
@@ -149,7 +186,36 @@ class StructuralEvidenceStore:
             db.execute("""INSERT INTO jobs(case_name, revision, status)
                           SELECT name, ?, 'pending' FROM cases WHERE scope = ? AND stage = 'target'""",
                        (revision, scope))
+            waiting = db.execute("SELECT * FROM cases WHERE scope = ? AND stage = 'target'", (scope,))
+            for dependent in waiting:
+                trace = self._pending_trace(db, dependent)
+                db.execute("INSERT INTO pending_decisions VALUES (?, ?, ?, ?)",
+                           (dependent["name"], revision, dependent["current_decision"], encode(trace)))
             return revision
+
+    @staticmethod
+    def _versions(db, case):
+        return db.execute("""SELECT id, slot, revision, payload, reason FROM evidence_versions AS e
+                             WHERE scope = ? AND revision <= ? AND (slot != ? OR ? = 'target')
+                             AND revision = (SELECT MAX(revision) FROM evidence_versions
+                                 WHERE scope = e.scope AND slot = e.slot AND revision <= ?)
+                             ORDER BY slot""", (case["scope"], case["desired_revision"], TARGET,
+                                                   case["stage"], case["desired_revision"]))
+
+    def _pending_trace(self, db, case):
+        scope = db.execute("SELECT template, configuration FROM scopes WHERE name = ?", (case["scope"],)).fetchone()
+        previous = db.execute("SELECT result FROM decisions WHERE id = ?", (case["current_decision"],)).fetchone()
+        assumptions = (json.loads(previous["result"])["assumptions"] if previous else json.loads(scope["configuration"]))
+        receipts = json.loads(scope["template"])["receipts"]
+        readings = []
+        for entry in self._versions(db, case):
+            payload = json.loads(entry["payload"])
+            reading = payload["reading"]
+            readings.append(reading if entry["slot"].startswith("primary:") else reading[1])
+            if "receipt" in payload:
+                receipts.append(payload["receipt"])
+        return dict(outcome=None, action=None, reason="Corrected evidence is awaiting reassessment",
+                    evidence=_evidence(readings, receipts), assumptions=assumptions, conflict=None)
 
     def begin_job(self, name):
         with self._connect(write=True) as db:
@@ -160,11 +226,7 @@ class StructuralEvidenceStore:
             if not updated.rowcount:
                 return None
             scope = db.execute("SELECT * FROM scopes WHERE name = ?", (case["scope"],)).fetchone()
-            versions = db.execute("""SELECT id, slot, revision, payload, reason FROM evidence_versions AS e
-                                     WHERE scope = ? AND revision <= ? AND (slot != ? OR ? = 'target')
-                                     AND revision = (SELECT MAX(revision) FROM evidence_versions
-                                         WHERE scope = e.scope AND slot = e.slot AND revision <= ?)
-                                     ORDER BY slot""", (case["scope"], revision, TARGET, case["stage"], revision))
+            versions = self._versions(db, case)
             prior = db.execute("SELECT inputs, result FROM decisions WHERE id = ?", (case["current_decision"],)).fetchone()
             return dict(case=dict(case), template=json.loads(scope["template"]),
                         configuration=json.loads(scope["configuration"]),
@@ -181,7 +243,7 @@ class StructuralEvidenceStore:
             cursor = db.execute("""INSERT INTO decisions(case_name, revision, predecessor, inputs, result, explanation)
                                    VALUES (?, ?, ?, ?, ?, ?)""",
                                 (case["name"], revision, prior["current_decision"],
-                                 encode(inputs), encode(result), encode(explanation)))
+                                 encode(inputs), encode(result), encode(dict(explanation, trace=_trace(inputs, result)))))
             db.execute("UPDATE cases SET current_decision = ? WHERE name = ?", (cursor.lastrowid, case["name"]))
             db.execute("""UPDATE jobs SET status = 'done', last_error = NULL
                           WHERE case_name = ? AND revision = ?""", (case["name"], revision))
@@ -195,7 +257,18 @@ class StructuralEvidenceStore:
 
     @staticmethod
     def _decision(row):
-        return {**row, **{key: json.loads(row[key]) for key in ("inputs", "result", "explanation")}}
+        record = {**row, **{key: json.loads(row[key]) for key in ("inputs", "result", "explanation")}}
+        trace = record["explanation"].get("trace")
+        if trace is None:
+            trace = _trace(record["inputs"], record["result"])
+        record["trace"] = dict(trace, decision_id=row["id"], parent_decision_id=row["predecessor"],
+                               status="published" if row["predecessor"] is None else "final")
+        return record
+
+    @staticmethod
+    def _pending_record(case_name, revision, predecessor, trace):
+        return dict(trace, decision_id=f"pending:{case_name}:{revision}", parent_decision_id=predecessor,
+                    status="pending", revision=revision)
 
     def _decisions(self, db, name):
         rows = db.execute("SELECT * FROM decisions WHERE case_name = ? ORDER BY revision", (name,))
@@ -218,6 +291,17 @@ class StructuralEvidenceStore:
             history = self._decisions(db, name)
             job = db.execute("SELECT * FROM jobs WHERE case_name = ? AND revision = ?",
                              (name, case["desired_revision"])).fetchone()
+            pending_records = []
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pending_decisions'").fetchone():
+                rows = db.execute("SELECT * FROM pending_decisions WHERE case_name = ? ORDER BY revision", (name,))
+                pending_records = [self._pending_record(name, row["revision"], row["predecessor"],
+                                                       json.loads(row["trace"])) for row in rows]
+            pending = None
+            if job["status"] == "pending" and case["current_decision"] is not None:
+                pending = next((row for row in reversed(pending_records) if row["revision"] == job["revision"]), None)
+                if pending is None:
+                    pending = self._pending_record(name, job["revision"], case["current_decision"],
+                                                   self._pending_trace(db, case))
             corrections = []
             if case["stage"] == "target":
                 pilot_versions = db.execute("""SELECT id, revision, reason, payload FROM evidence_versions
@@ -234,4 +318,5 @@ class StructuralEvidenceStore:
                         ))
                     previous = dict(id=version["id"], after_mm=pilot["after_mm"])
             return dict(case=dict(case), status="pending_reassessment" if job["status"] == "pending" else "current",
-                        job=dict(job), decisions=history, corrections=corrections)
+                        job=dict(job), decisions=history, corrections=corrections,
+                        pending_decision=pending, pending_records=pending_records)

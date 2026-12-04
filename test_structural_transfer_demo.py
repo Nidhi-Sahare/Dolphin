@@ -19,6 +19,9 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
     assert register(store, "bridge-b", "episode-b") == "published"
     assert register(store, "withheld", "episode-a", "initial") == "published"
     original = store.history("bridge-a")["decisions"][0]
+    assert original["trace"]["status"] == "published"
+    assert original["trace"]["outcome"] == "Repair"
+    assert original["trace"]["parent_decision_id"] is None
     with sqlite3.connect(store.path) as db:
         original_bytes = encode(db.execute("SELECT * FROM decisions WHERE id = ?", (original["id"],)).fetchone())
     unrelated = store.history("bridge-b")
@@ -40,6 +43,12 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
     pending = store.history("bridge-a")
     assert pending["status"] == "pending_reassessment"
     assert pending["decisions"] == [original]
+    queued = pending["pending_decision"]
+    assert queued["status"] == "pending"
+    assert queued["parent_decision_id"] == original["id"]
+    assert queued["outcome"] is None
+    [queued_pilot] = [row for row in queued["evidence"] if "after_mm" in row["values"]]
+    assert queued_pilot["values"]["after_mm"] == .88
     assert store.history("bridge-b") == unrelated
     assert store.history("withheld") == withheld
     assert reassess(StructuralEvidenceStore(store.path), "bridge-a") == "published"
@@ -50,6 +59,22 @@ def test_correction_preserves_history_and_only_enqueues_target_cases_in_scope(st
         assert encode(db.execute("SELECT * FROM decisions WHERE id = ?", (original["id"],)).fetchone()) == original_bytes
     assert after["predecessor"] == before["id"]
     assert completed["status"] == "current"
+    assert completed["pending_decision"] is None
+    assert completed["pending_records"] == [queued]
+    trace = after["trace"]
+    assert trace["decision_id"] == after["id"]
+    assert trace["parent_decision_id"] == original["id"]
+    assert trace["status"] == "final"
+    assert trace["outcome"] == "Defer"
+    assert trace["reason"] == after["result"]["transfer"]["reasons"][0]
+    assert trace["conflict"] == "sensor-vs-structural"
+    assert trace["assumptions"]["fixed_causal_model"] is True
+    assert trace["assumptions"]["full_dose_safety_established"] is False
+    [pilot] = [row for row in trace["evidence"] if "after_mm" in row["values"]]
+    assert pilot["values"]["after_mm"] == .88
+    assert pilot["uncertainty"]["displacement_error"] == .004
+    assert pilot["source"] == after["result"]["target"]["observation"]["source"]
+    assert pilot["timestamp"] == after["result"]["target"]["provenance"]["receipts"][0]["captured_at"]
     assert after["result"]["decision"]["action"] == "defer"
     assert after["result"]["transfer"]["reasons"]
     assert after["explanation"]["action_changed"] is True
