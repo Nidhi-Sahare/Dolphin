@@ -21,6 +21,8 @@ PAGES = {"/": ("index.html", "text/html"), "/investigation": ("index.html", "tex
          "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
+         "/ai01.css": ("ai01.css", "text/css"),
+         "/ai01.js": ("ai01.js", "text/javascript"),
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
          "/decision-ledger.css": ("decision-ledger.css", "text/css"),
          "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
@@ -89,7 +91,18 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(json.dumps(value, allow_nan=False).encode(), "application/json", status)
 
     def do_GET(self):
-        if self.path == "/" and getattr(self.server, "history_store", None) is not None:
+        if self.path == "/ai01" and self.server.ai01_db is not None:
+            self.send_bytes((ASSETS / "ai01.html").read_bytes(), "text/html")
+        elif self.path == "/api/ai01/replay" and self.server.ai01_db is not None:
+            from ai01_replay import history
+
+            try:
+                records = history(self.server.ai01_db)
+            except (OSError, sqlite3.Error, ValueError):
+                self.send_json({"error": "The recorded AI-01 history could not be opened."}, 503)
+            else:
+                self.send_json(records)
+        elif self.path == "/" and getattr(self.server, "history_store", None) is not None:
             self.send_history(render_ledger, landing=True)
         elif self.path in PAGES:
             file, kind = PAGES[self.path]
@@ -215,10 +228,11 @@ class Handler(BaseHTTPRequestHandler):
                             pending_revision=pending_revision, message=message), status)
 
 
-def make_server(port, *, history_db=None):
+def make_server(port, *, history_db=None, ai01_db=None):
     history_store = StructuralEvidenceStore(history_db) if history_db is not None else None
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.history_store = history_store
+    httpd.ai01_db = ai01_db
     httpd.history_actions = Lock()
     return httpd
 
@@ -227,9 +241,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument("--history-db", type=Path, help="enable the ledger for this existing SQLite store")
+    parser.add_argument("--ai01-db", type=Path, help="enable the AI-01 replay for this existing experimental SQLite store")
     args = parser.parse_args()
     try:
-        httpd = make_server(args.port, history_db=args.history_db)
+        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.ai01_db)
     except (OSError, sqlite3.Error, ValueError) as exc:
         parser.error(str(exc))
     with httpd:

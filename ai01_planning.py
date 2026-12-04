@@ -44,6 +44,21 @@ def forecast(action, dose, reference, discrepancy):
                         "Worst-case channel discrepancy exceeds the target"))
 
 
+def evaluate_dose(graph, reading, action, dose):
+    edge = graph.get(action, dose)
+    option = dict(action=action, dose=dose, cost=action_cost(action, DEFAULT_SETTINGS) * dose,
+                  edge_state=edge.state, effect_mm=asdict(edge.bounds) if edge.bounds else None,
+                  evidence=[reading.id, *edge.evidence], qualifies=False, reason=edge.reason)
+    if edge.state == "supported":
+        margin = Interval(-EQUIVALENCE_MM, EQUIVALENCE_MM)
+        if action == "sensor_correction":
+            after = forecast(action, dose, reading.reference.minus(margin), reading.discrepancy.minus(edge.bounds))
+        else:
+            after = forecast(action, dose, reading.reference.minus(edge.bounds), reading.discrepancy.minus(margin))
+        option.update(after)
+    return option
+
+
 def recommend(graph, reading):
     result = dict(graph_version=graph.version, target_reading=reading.id, target_time=reading.time,
                   protocol=PROTOCOL, alternatives=[])
@@ -58,21 +73,10 @@ def recommend(graph, reading):
     uncertain = False
 
     for action, dose in CANDIDATES:
-        edge = graph.get(action, dose)
-        option = dict(action=action, dose=dose, cost=action_cost(action, DEFAULT_SETTINGS) * dose,
-                      edge_state=edge.state, effect_mm=asdict(edge.bounds) if edge.bounds else None,
-                      evidence=[reading.id, *edge.evidence], qualifies=False, reason=edge.reason)
-        if edge.state == "supported":
-            margin = Interval(-EQUIVALENCE_MM, EQUIVALENCE_MM)
-            if action == "sensor_correction":
-                after = forecast(action, dose, reference.minus(margin), discrepancy.minus(edge.bounds))
-            else:
-                after = forecast(action, dose, reference.minus(edge.bounds), discrepancy.minus(margin))
-            option.update(after)
-            if option["qualifies"]:
-                first_by_action.setdefault(action, option)
-        elif edge.state == "unresolved":
-            uncertain = True
+        option = evaluate_dose(graph, reading, action, dose)
+        if option["qualifies"]:
+            first_by_action.setdefault(action, option)
+        uncertain |= option["edge_state"] == "unresolved"
         alternatives.append(option)
 
     result["alternatives"] = alternatives

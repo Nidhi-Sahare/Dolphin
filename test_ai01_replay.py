@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import sqlite3
 
 import pytest
@@ -46,12 +47,28 @@ def option(decision, action, dose):
     return next(row for row in decision["alternatives"] if (row["action"], row["dose"]) == (action, dose))
 
 
+def test_recheck_keeps_the_original_reading_when_later_planning_changes_inputs():
+    batches = stream((0., 0., .064, .184), reference=.928, gap=.007)
+    revision = matched(50, REPAIR, .5, .150, reference=.928, gap=.007)
+    revision["readings"].append(reading("new-anchor", 52, .70, .007))
+    revision["plan_from"] = "new-anchor"
+    earlier, later = list(ai01_replay.replay([*batches, revision]))[-2:]
+    [check] = later["rechecks"]
+    assert check["target_reading"] == earlier["decision"]["target_reading"] == "anchor"
+    assert later["decision"]["target_reading"] == "new-anchor"
+    assert check["checked_option"]["reference_mm"]["high"] == pytest.approx(.783)
+    assert option(later["decision"], REPAIR, .5)["reference_mm"]["high"] == pytest.approx(.555)
+
+
 def test_held_out_stream_revises_plan_and_reloads_old_graph_without_calls_or_writes(tmp_path, monkeypatch, capsys):
     # This operating reading and these synthetic interventions are separate from the milestone fixtures.
     batches = stream((0., 0., .064, .184), reference=.928, gap=.007)
     batches.append(matched(50, REPAIR, .5, 0., reference=.928, gap=.007))
     source, database = tmp_path / "held-out.jsonl", tmp_path / "ai01.sqlite"
     source.write_text("\n".join(map(json.dumps, batches)), encoding="utf-8")
+    fixture = Path(__file__).with_name("ai01_held_out.jsonl")
+    with fixture.open(encoding="utf-8") as lines:
+        assert list(ai01_replay.read_stream(lines)) == batches
     ai01_replay.main(["replay", str(source), "--db", str(database)])
     snapshots = json.loads(capsys.readouterr().out)
     old, revised, later = (snapshots[index] for index in (0, -2, -1))
@@ -73,6 +90,15 @@ def test_held_out_stream_revises_plan_and_reloads_old_graph_without_calls_or_wri
     [withdrawal] = later["revisions"]
     assert (withdrawal["from_state"], withdrawal["state"]) == ("supported", "withdrawn")
     assert withdrawal["evidence"][0] == "intervention-50"
+    [check] = later["rechecks"]
+    assert revised["rechecks"] == []
+    assert check["original_option"] == selected
+    assert check["checked_option"] == option(decisions[2], REPAIR, .5)
+    assert check["checked_option"]["edge_state"] == "withdrawn"
+    assert "reference_mm" not in check["checked_option"]
+    assert (check["original_graph_version"], check["later_graph_version"]) == (4, 5)
+    assert check["original_batch"] == revised["batch_id"] and check["later_batch"] == later["batch_id"]
+    assert check["revisions"] == [withdrawal] and check["protocol"] == decisions[1]["protocol"]
 
     connect = sqlite3.connect
     connections, statements = [], []
@@ -89,6 +115,7 @@ def test_held_out_stream_revises_plan_and_reloads_old_graph_without_calls_or_wri
     before = {path.name: path.read_bytes() for path in tmp_path.glob("ai01.sqlite*")}
     with monkeypatch.context() as audit:
         audit.setattr(ai01_replay, "recommend", forbidden)
+        audit.setattr(ai01_replay, "evaluate_dose", forbidden)
         audit.setattr(sqlite3, "connect", inspect_connect)
         ai01_replay.main(["history", "--db", str(database)])
     reloaded = json.loads(capsys.readouterr().out)

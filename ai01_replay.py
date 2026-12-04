@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from ai01_planning import recommend
+from ai01_planning import evaluate_dose, recommend
 from ai01_stream import Replay
 
 
@@ -14,11 +14,28 @@ APPLICATION_ID = 0x41493031  # AI01, distinct from the demo store
 
 def replay(batches):
     engine = Replay()
+    earlier = []
     for batch in batches:
         record = engine.ingest(batch)
         source = batch["plan_from"]
         decision = recommend(engine.graph, engine.readings[source]) if source is not None else None
-        yield dict(record, inputs=batch, decision=decision)
+        rechecks = []
+        for original_batch, original in earlier:
+            choice = original["selection"]
+            action, dose = choice["action"], choice["dose"]
+            revisions = [row for row in record["revisions"] if (row["action"], row["dose"]) == (action, dose)]
+            if revisions:
+                reading = engine.readings[original["target_reading"]]
+                rechecks.append(dict(
+                    original_batch=original_batch, original_graph_version=original["graph_version"],
+                    later_batch=record["batch_id"], later_graph_version=engine.graph.version,
+                    target_reading=reading.id, target_time=reading.time, protocol=original["protocol"],
+                    original_option=choice, checked_option=evaluate_dose(engine.graph, reading, action, dose),
+                    revisions=revisions,
+                ))
+        if decision and decision["selection"] and decision["selection"]["action"] != "defer":
+            earlier.append((record["batch_id"], decision))
+        yield dict(record, inputs=batch, decision=decision, rechecks=rechecks)
 
 
 def read_stream(lines):

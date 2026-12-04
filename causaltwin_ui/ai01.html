@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ai01.css">
+  <title>SwarmMind · Evidence replay</title>
+  <script type="module" src="/ai01.js"></script>
+</head>
+<body class="structural-matte">
+  <header class="masthead"><a href="/">SwarmMind</a><span>AI-01 / Experimental replay</span><a href="/">Default demo</a></header>
+  <main>
+    <p id="load-status" role="status">Opening saved replay…</p>
+    <div id="workspace" hidden>
+      <header class="decision">
+        <div aria-live="polite"><p class="eyebrow" id="decision-context"></p>
+          <h1 id="outcome"></h1><p id="reason"></p>
+        </div>
+        <div class="decision-actions"><button id="receipt-open" type="button">Open decision receipt</button>
+          <button id="advance" class="primary" type="button">Advance evidence</button>
+        </div>
+      </header>
+      <nav class="timeline" aria-label="Replay stops" id="stops"></nav>
+      <div class="workbench">
+        <section data-bridge aria-label="Illustrative bridge">
+          <div class="drawing">
+            <canvas tabindex="0" aria-label="Interactive illustrative bridge. Arrow keys orbit. Plus and minus zoom." ></canvas>
+            <p class="drawing-fallback" hidden>Bridge drawing unavailable. Use the component controls to inspect the study bay.</p>
+            <button class="bay-marker" type="button" data-bay-marker aria-pressed="false" hidden>Study bay</button>
+            <button class="causal-link" id="link" type="button" aria-controls="link-evidence">
+              <span>Repair <span aria-hidden="true">→</span><span class="sr"> to </span> displacement</span><small id="link-state"></small>
+            </button>
+          </div>
+          <div class="bridge-tools">
+            <div data-camera-tools hidden>
+              <button type="button" data-mode="orbit" aria-pressed="true">Orbit</button>
+              <button type="button" data-mode="pan" aria-pressed="false">Pan</button>
+              <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+              <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+              <button type="button" data-reset>Reset view</button>
+            </div>
+            <button type="button" id="inspect-bay">Inspect study bay</button>
+            <details class="picker-menu"><summary>Components</summary>
+              <label>Inspect component <select data-picker><option value="">Select a component</option></select></label>
+            </details>
+          </div>
+          <aside class="inspector" aria-labelledby="component-title" hidden>
+            <header><div><p class="eyebrow" data-component-id></p><h2 id="component-title"></h2></div>
+              <button type="button" data-close aria-label="Close component inspector">×</button></header>
+            <details open><summary>Component details</summary><div data-inspector-content></div></details>
+          </aside>
+        </section>
+        <aside class="comparison" aria-label="Modeled comparison and link evidence">
+          <p class="eyebrow">Fixed tested grid</p>
+          <h2>Tested repair doses</h2>
+          <p id="target"></p>
+          <div class="dose-options" id="doses" role="group" aria-label="Tested repair doses"></div>
+          <div id="dose-summary" aria-live="polite"></div>
+          <details id="link-evidence"><summary>Inspect recorded link evidence</summary><div id="link-detail"></div></details>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer class="claim">Synthetic measurements · Illustrative geometry · Bounded causal discovery · Modeled effects. Stiffness is unestimated. A compatible pilot cannot establish full-dose safety.</footer>
+  <dialog id="receipt" aria-labelledby="receipt-title">
+    <header class="receipt-header"><h2 id="receipt-title">Decision receipt</h2>
+      <form method="dialog"><button aria-label="Close decision receipt">Close</button></form>
+    </header>
+    <div class="receipt-pair"><section id="original-receipt"></section><section id="recheck" hidden></section></div>
+    <footer class="receipt-tools"><button id="recheck-open" type="button" hidden>View recorded recheck</button>
+      <button id="receipt-export" type="button">Export receipt</button>
+    </footer>
+  </dialog>
+</body>
+</html>
