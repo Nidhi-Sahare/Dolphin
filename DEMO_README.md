@@ -24,7 +24,7 @@ $ledgerDb = Join-Path $env:TEMP ('swarmmind-ledger-' + [guid]::NewGuid() + '.sql
 & $demoPython causaltwin_server.py --history-db $ledgerDb
 ```
 
-Open `http://127.0.0.1:8765/decision-history?case=bay-a` in Edge, or choose **Decision history**, the first navigation tab when a history database is enabled, and open `bay-a`. The ledger displays the original decision and any recorded corrections and successors. Enter a corrected after-pilot reading and uncertainty, then choose **Reassess**. The pending correction is stored before the worker evaluates it. Record links move within the page. `/decision-history/viewer?case=bay-a` opens the previous read-only study-bay view.
+Open `http://127.0.0.1:8765/` in Edge. With the new `bay-a` database, the landing page opens The Fork. Use `/investigation` for Structural investigation or `/decision-history/open` to open a different case. Enter a corrected after-pilot reading and uncertainty, then choose **Reassess**. The pending correction is stored before the worker evaluates it. Filmstrip links switch the recorded view within the page. `/decision-history/viewer?case=bay-a` opens the previous read-only study-bay view.
 
 The Fork shows recorded modeled displacement ranges by action. The separate pilot marker shows the measured after-pilot reading. The figure exaggerates plotted displacement by ×6,000 and uses illustrative geometry. The pilot check compares before-pilot displacement and pilot reduction with per-variant envelopes, using the compatibility flags saved by the planner. Use the timeline to scrub the scene locally. Create a fresh database to see the ranges. The Fork shows unavailable for records created before range capture.
 

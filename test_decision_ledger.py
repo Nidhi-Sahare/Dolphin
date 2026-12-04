@@ -9,7 +9,7 @@ import pytest
 import structural_transfer_demo as demo
 import causaltwin_transfer as transfer
 from causaltwin_replay import PANELS, calculate_replay, replay_configuration, replay_panel
-from decision_ledger import render_ledger
+from decision_ledger import _story, render_ledger
 from structural_evidence_store import StructuralEvidenceStore
 from test_structural_history_page import evidence_store, fetch, live_server
 
@@ -83,7 +83,22 @@ def test_ledger_accepts_trace_with_reading_fields_absent(evidence_store):
     del pilot["timestamp"]
     page = render_ledger(history)
     assert "Not recorded" in page
-    assert '<h1>Decision ledger</h1>' in page
+    assert '<h1>An unusual displacement reading in the study bay</h1>' in page
+
+
+def test_stories_use_only_the_selected_records_and_report_missing_values():
+    parent = {"evidence": [{"values": {"after_mm": .6123}}]}
+    correction = {"evidence": [{"values": {"before_mm": 93, "after_mm": .9123},
+                                "uncertainty": {"displacement_error": .013}}], "unrelated": 402}
+    pending = _story(correction, "Pending", parent)
+    assert pending == ("The reading changed from 0.6123 mm to 0.9123 mm (+/-0.013 mm). "
+                       "The original decision stays on the record while the planner reassesses.")
+    assert "from not recorded mm to not recorded mm (+/-not recorded mm)" in _story({}, "Pending")
+    assert "not recorded" in _story({}, "Cannot assess")
+    check = "pilot after displacement must be a finite number"
+    assert check in _story({"reason": check}, "Cannot assess")
+    assert "falls outside" not in _story(dict(correction, conflict="bench-vs-target"), "Defer", parent)
+    assert "falls outside" in _story(dict(correction, conflict="sensor-vs-structural"), "Defer", parent)
 
 
 def test_worker_failure_keeps_pending_and_local_page_can_resume(evidence_store, monkeypatch):

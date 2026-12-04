@@ -42,8 +42,8 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     assert.match(await scene.innerText(), /What the model expects if repaired/);
     assert.match(await scene.innerText(), /pilot-compatible envelope, by mechanical variant/);
     assert.equal(await scene.locator('[data-compatible="true"]').count(), 1);
-    assert.deepEqual(await page.getByRole("complementary", { name: "Claim boundaries" }).getByRole("listitem").allTextContents(),
-      ["Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only"]);
+    const boundaries = await page.getByRole("complementary", { name: "Claim boundaries" }).textContent();
+    assert.match(boundaries, /The measurements are synthetic and the geometry is illustrative\. The causal model is fixed\. The evidence covers the pilot only\./);
 
     const beforeDraft = requests.length;
     await page.getByLabel("Corrected reading").fill(reading);
@@ -54,7 +54,7 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     assert.equal(requests.length, beforeDraft);
     await page.getByRole("button", { name: "Reassess", exact: true }).click();
     await page.getByText("Reassessment pending.", { exact: true }).waitFor();
-    await page.getByText("Evidence delta", { exact: true }).waitFor();
+    await page.locator(".ledger-delta caption", { hasText: "What changed" }).waitFor();
     await page.getByRole("heading", { name: "Successor decision" }).waitFor({ state: "detached" });
     assert.equal(await sceneOutcome.textContent(), "Reassessment pending");
     assert.equal(await original.evaluate((node) => node.outerHTML), originalHTML);
@@ -63,6 +63,7 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     const successor = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Successor decision" }) });
     await successor.getByText(outcome, { exact: true }).waitFor();
     assert.equal(await successor.locator("[data-reason]").textContent(), reason);
+    assert.equal(await successor.locator(".planner-words p").first().textContent(), "In the planner's own words");
     assert.equal(await sceneOutcome.textContent(), outcome);
     if (outcome === "Cannot assess") assert.equal(await scene.locator("[data-fork-reason]").textContent(), reason);
     if (outcome === "Defer") assert.equal(await scene.locator('[data-compatible="true"]').count(), 0);

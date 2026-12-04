@@ -5,7 +5,13 @@ from math import isfinite
 from urllib.parse import quote
 
 
-BOUNDARIES = ("Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only")
+BOUNDARY_TEXT = ("The measurements are synthetic and the geometry is illustrative. "
+                 "The causal model is fixed. The evidence covers the pilot only.")
+HEADLINES = {"Repair": "The model sees a case for repair.",
+             "Pending": "New evidence is in. The planner is rereading it.",
+             "Defer": "The evidence no longer supports acting yet.",
+             "Recommendation unchanged": "The new reading didn't change the picture.",
+             "Cannot assess": "There isn't enough valid evidence to judge."}
 CONFLICTS = {"bench-vs-target": "Bench result and target measurement disagree",
              "sensor-vs-structural": "Displacement reading and modeled structural response disagree",
              "none": "No recorded conflict"}
@@ -44,6 +50,48 @@ def _pilot(trace):
                  if "after_mm" in entry.get("values", {}) or "before_mm" in entry.get("values", {})), {})
 
 
+def _reading_value(row, key, *, uncertainty=False):
+    number = row.get("uncertainty" if uncertainty else "values", {}).get(key)
+    return f"{number:g}" if _number(number) else "not recorded"
+
+
+def _story(trace, outcome, parent=None):
+    pilot = _pilot(trace)
+    after = _reading_value(pilot, "after_mm")
+    if outcome == "Repair":
+        return ("Given the evidence recorded so far, repairing carried the lowest expected loss "
+                "of the options the planner was allowed to choose.")
+    if outcome == "Pending":
+        before = _reading_value(_pilot(parent), "after_mm")
+        error = _reading_value(pilot, "displacement_error", uncertainty=True)
+        return (f"The reading changed from {before} mm to {after} mm (+/-{error} mm). "
+                "The original decision stays on the record while the planner reassesses.")
+    if outcome == "Defer":
+        if parent and trace.get("conflict") == "sensor-vs-structural":
+            return (f"The corrected reading of {after} mm falls outside what the model expected after the pilot. "
+                    "The planner chose to wait instead of commit.")
+        return f"The recorded after-pilot reading was {after} mm. The planner chose to wait instead of commit."
+    if outcome == "Recommendation unchanged":
+        if trace.get("action") == "structural_intervention":
+            return (f"The corrected reading of {after} mm is still compatible with the model, "
+                    "so the planner's recommendation stands.")
+        return f"The planner kept its recommendation after reviewing the recorded reading of {after} mm."
+    if outcome == "Cannot assess":
+        check = trace.get("reason") or "not recorded"
+        return f"The value entered couldn't be used: {check}. The planner declines to guess."
+    return None
+
+
+def _decision_copy(trace, outcome, parent=None):
+    story = _story(trace, outcome, parent)
+    headline = HEADLINES.get(outcome)
+    reason = (None if outcome == "Pending" else trace.get("reason")) or "not recorded"
+    return (f'<p class="ledger-headline">{_text(headline)}</p>' if headline else "") + (
+        f'<p class="ledger-story">{_text(story)}</p>' if story else ""
+    ) + (f'<div class="planner-words"><p>In the planner\'s own words</p>'
+         f'<p class="ledger-reason" data-reason>{_text(reason)}</p></div>')
+
+
 def _evidence_details(trace):
     entries = []
     for row in trace.get("evidence", []):
@@ -55,7 +103,8 @@ def _evidence_details(trace):
         entries.append(f"<div><h4>{_text(row.get('source'))}</h4>{_readings(fields)}</div>")
     if not entries:
         return ""
-    return f'<details class="ledger-evidence"><summary>Recorded evidence</summary>{"".join(entries)}</details>'
+    return (f'<details class="ledger-evidence"><summary>How this decision was reached '
+            f'<small>(decision trace)</small></summary>{"".join(entries)}</details>')
 
 
 def _readings(fields):
@@ -138,7 +187,7 @@ def _fork(history, controls, filmstrip):
             <div class="fork-poster" aria-hidden="true"><p data-poster-outcome></p><p data-poster-reason></p></div>
             <p class="fork-unavailable" data-fork-unavailable hidden>Scene unavailable. Recorded ranges remain below.</p>
           </div>
-          <figcaption>Action ranges and the after-pilot reading use separate markers.</figcaption>
+          <figcaption>Amber marks the measured reading. Glass bands show what the model expects after each action.</figcaption>
         </figure>
         {controls}
       </div>
@@ -161,13 +210,13 @@ def _delta(previous, current):
             old, new = _text(old), _text(new)
         rows.append(f'<tr><th scope="row">{label}</th><td>{old}</td><td>{new}</td></tr>')
     return f"""<table class="ledger-delta">
-      <caption>Evidence delta</caption>
+      <caption>What changed <small>(evidence delta)</small></caption>
       <thead><tr><th scope="col">Evidence</th><th scope="col">Before correction</th>
         <th scope="col">After correction</th></tr></thead>
       <tbody>{''.join(rows)}</tbody></table>"""
 
 
-def _decision(trace):
+def _decision(trace, parent_trace=None):
     parent = trace.get("parent_decision_id")
     heading = "Original decision" if parent is None else "Successor decision"
     outcome = trace.get("outcome") or LEGACY_ACTIONS.get(trace.get("action"), "Outcome unavailable")
@@ -176,13 +225,16 @@ def _decision(trace):
     link = (f'<a class="ledger-parent" href="#decision-{_text(parent)}">Based on decision {_text(parent)}</a>'
             if parent is not None else "")
     conflict = CONFLICTS.get(trace.get("conflict"))
-    check = f'<p class="ledger-conflict">{conflict}</p>' if conflict and trace.get("conflict") != "none" else ""
+    check = (f'<p class="ledger-conflict">Where the evidence disagrees <small>(conflict code)</small><br>{conflict}</p>'
+             if conflict and trace.get("conflict") != "none" else "")
+    outcome_line = ('<p class="ledger-outcome">Not enough to judge</p><small data-outcome>Cannot assess</small>'
+                    if outcome == "Cannot assess" else f'<p class="ledger-outcome" data-outcome>{_text(outcome)}</p>')
     pilot = _pilot(trace)
     reading = _measurement(pilot.get("values", {}).get("after_mm"), " mm")
     return f"""<article class="ledger-plate" id="decision-{decision_id}" tabindex="-1">
       <header><h2>{heading}</h2><span>{status} · Decision {decision_id}</span></header>
-      <p class="ledger-outcome" data-outcome>{_text(outcome)}</p>
-      <p class="ledger-reason" data-reason>{_text(trace.get('reason'))}</p>
+      {outcome_line}
+      {_decision_copy(trace, outcome, parent_trace)}
       {check}{link}
       {_readings([('After-pilot displacement', reading)])}
       {_evidence_details(trace)}
@@ -197,6 +249,7 @@ def _correction(trace, parent, waiting):
     return f"""<article class="ledger-plate ledger-correction" id="correction-{revision}" tabindex="-1">
       <header><h2>Correction</h2><span>Revision {revision}</span></header>
       {f'<p class="ledger-reason">{_text(trace.get("reason"))}</p>' if waiting else ''}
+      {_decision_copy(trace, 'Pending', parent) if waiting else ''}
       {_delta(_pilot(parent), _pilot(trace))}
       {_scene_snapshot(trace, correction=True)}
     </article>"""
@@ -216,7 +269,8 @@ def render_updates(history):
         waiting = bool(active and active["decision_id"] == trace["decision_id"])
         updates.append(_correction(trace, traces.get(trace.get("parent_decision_id")), waiting))
         if revision in successors:
-            updates.append(_decision(successors[revision]))
+            successor = successors[revision]
+            updates.append(_decision(successor, traces.get(successor.get("parent_decision_id"))))
     return "".join(updates)
 
 
@@ -252,7 +306,6 @@ def render_ledger(history):
                    if decisions else "")
     filmstrip = f'''<nav class="ledger-index ledger-wrap" aria-label="Select a record">{origin_link}
       <span data-ledger-links>{record_links(history)}</span></nav>'''
-    boundary = "".join(f"<li>{item}</li>" for item in BOUNDARIES)
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -270,9 +323,10 @@ def render_ledger(history):
       <a href="/investigation">Structural investigation</a><a href="/transfer">Transfer investigation</a>
       <a href="/decision-history/open">Open case</a></nav>
   </div></header>
-  <aside class="ledger-boundary" aria-label="Claim boundaries"><ul class="ledger-wrap">{boundary}</ul></aside>
+  <aside class="ledger-boundary" aria-label="Claim boundaries"><p class="ledger-wrap">
+    <strong>Read this first</strong> {_text(BOUNDARY_TEXT)}</p></aside>
   <main>
-    <header class="ledger-intro ledger-wrap"><h1>Decision ledger</h1><p>Case <code>{_text(case['name'])}</code></p></header>
+    <header class="ledger-intro ledger-wrap"><h1>An unusual displacement reading in the study bay</h1><p>Case <code>{_text(case['name'])}</code></p></header>
     {_fork(history, controls, filmstrip)}
     <div class="ledger-desk ledger-wrap">
       <section class="ledger-timeline" aria-label="Recorded decisions and corrections">
