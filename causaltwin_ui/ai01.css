@@ -34,7 +34,6 @@ main { padding-top: .85rem; }
 .eyebrow { color: var(--muted); font: .78rem/1.4 ui-monospace, Consolas, monospace; text-transform: uppercase; letter-spacing: .12em; }
 .primary, [aria-current="step"] { color: #17120c; background: var(--accent); border-color: var(--accent); font-weight: 650; }
 .timeline { display: flex; gap: .6rem; margin: .75rem 0; flex-wrap: wrap; }
-.timeline button span { margin-right: .42rem; font: .78rem ui-monospace, Consolas, monospace; }
 .evidence-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; margin-bottom: .8rem; }
 .evidence-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; padding: .55rem .9rem .65rem; }
 .evidence-panel h2 { font-size: 1.38rem; }

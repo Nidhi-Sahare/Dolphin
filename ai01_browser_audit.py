@@ -65,7 +65,11 @@ def audit(output):
                 ):
                     subprocess.run(command, check=True)
                     with urlopen(base) as response:
-                        assert b"Bridge diagnosis" in response.read()
+                        landing = response.read()
+                        assert b"Bridge diagnosis" in landing and b'href="/investigate"' in landing
+                    with urlopen(base + "/ai01") as response:
+                        assert response.url == base + "/investigate"
+                        assert b"Dolphin" in response.read()
                     assert recommend.call_count == recheck.call_count == evaluate.call_count == legacy.call_count == 0
                 assert connections == [database.as_uri() + "?mode=ro"] * 2
                 assert len(statements) == 4 and all(s.startswith(("PRAGMA application_id", "SELECT ")) for s in statements)

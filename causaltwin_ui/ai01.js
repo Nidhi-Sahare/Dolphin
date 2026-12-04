@@ -165,7 +165,7 @@ function renderGraph(graph, inspect) {
 }
 
 async function start() {
-  const response = await fetch("/api/ai01/replay");
+  const response = await fetch("/api/investigate/replay");
   if (!response.ok) throw new Error("Replay history is unavailable.");
   const records = await response.json();
   const decisions = records.filter((record) => record.decision);
@@ -178,9 +178,10 @@ async function start() {
   const repairRecord = decisions.find(({ decision }) => decision.selection?.action === repair);
   const replayStops = [
     [first, "Initial evidence"],
-    [repairRecord, "Matched intervention evidence"],
-    [latest, "Latest evidence"],
+    [repairRecord, "Matched trials"],
+    [latest, "Later evidence"],
   ].filter(([record], index, stops) => record && stops.findIndex(([item]) => item === record) === index);
+  const stopLabels = new Map(replayStops);
   const scale = chartScale(decisions);
   const receipt = $("receipt");
   let selected, openRecheck;
@@ -196,8 +197,8 @@ async function start() {
     selected = record;
     const { decision, graph } = record;
     const historical = record !== latest;
-    $("decision-context").textContent = "Graph v" + graph.version + " · " +
-      (historical ? "Historical decision · Latest: " + latest.decision.outcome : "Latest decision");
+    $("decision-context").textContent = historical
+      ? "Recorded decision · Latest decision: " + latest.decision.outcome : "Latest decision";
     $("outcome").textContent = decision.outcome;
     $("reason").textContent = decision.reason;
     const index = replayStops.findIndex(([item]) => item === selected);
@@ -214,7 +215,7 @@ async function start() {
 
   function inspectEdge(edge) {
     const detail = [
-      node("p", "Graph v" + selected.graph.version + " · " + stateNames[edge.state], "eyebrow"),
+      node("p", stopLabels.get(selected) + " · " + stateNames[edge.state], "eyebrow"),
       node("h3", (actionNames[edge.action] ?? edge.action) + " → " + edge.quantity),
       node("p", "Tested dose · " + fixed(edge.dose, 2)),
       node("p", edge.reason),
@@ -244,11 +245,10 @@ async function start() {
     const superseded = historical && active && available && !available.check.checked_option.qualifies;
     const original = $("original-receipt");
     original.replaceChildren(
-      node("p", historical ? "Original receipt · Historical" : "Original receipt · Latest", "eyebrow"),
+      node("p", (historical ? "Recorded decision" : "Latest decision") + " · " + stopLabels.get(selected), "eyebrow"),
       node("h2", decision.outcome + (active ? " · dose " + fixed(selection.dose, 2) : "")),
       ...(superseded ? [node("p", "Recommended at the time · Superseded by later evidence")] : []),
       ...labeledLines([
-        ["Graph", "v" + decision.graph_version],
         ["Evidence batch", selected.batch_id],
         ["Planning reading", decision.target_reading + " · t=" + decision.target_time],
         ...readingRows(readings.get(decision.target_reading)),
@@ -285,11 +285,10 @@ async function start() {
       provenance(check.revisions.flatMap((revision) => revision.evidence), readings, events),
     );
     content.replaceChildren(
-      node("p", "Recorded recheck · Later evidence", "eyebrow"),
+      node("p", "Later recheck", "eyebrow"),
       node("h2", actionNames[option.action] + " · dose " + fixed(option.dose, 2)),
       node("p", option.qualifies ? "Same dose still qualifies" : "Same dose no longer qualifies"),
       ...labeledLines([
-        ["Graph", "v" + check.original_graph_version + " → v" + check.later_graph_version],
         ["Evidence batch that revised the link", check.later_batch + " · " +
           check.revisions.map((revision) => revision.evidence[0]).filter(Boolean).join(", ")],
         ["Fixed planning reading", check.target_reading + " · t=" + check.target_time],
@@ -318,6 +317,7 @@ async function start() {
       ...selected.decision.alternatives.flatMap((option) => option.evidence),
       ...(openRecheck?.check.revisions.flatMap((revision) => revision.evidence) ?? [])]);
     const blob = new Blob([JSON.stringify({
+      title: "Dolphin · Decision receipt",
       original: selected,
       recorded_recheck: openRecheck?.check ?? null,
       later_planner_decision: openRecheck?.later ?? null,
@@ -327,16 +327,12 @@ async function start() {
     const url = URL.createObjectURL(blob);
     const link = node("a");
     link.href = url;
-    link.download = "swarmmind-receipt-" + selected.batch_id + ".json";
+    link.download = "dolphin-decision-receipt-" + selected.batch_id + ".json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  $("stops").replaceChildren(...replayStops.map(([record, label]) => {
-    const stop = button(label, () => select(record));
-    stop.prepend(node("span", "v" + record.graph.version + " "));
-    return stop;
-  }));
+  $("stops").replaceChildren(...replayStops.map(([record, label]) => button(label, () => select(record))));
   $("advance").addEventListener("click", () => {
     const next = replayStops[replayStops.findIndex(([record]) => record === selected) + 1];
     if (next) select(next[0]);

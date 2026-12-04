@@ -1,4 +1,8 @@
-# SwarmMind — latest research backend
+# Dolphin
+
+Causal decision support for bridges. [Launch the bridge investigation](DEMO_README.md#open-the-bridge-investigation) at `http://127.0.0.1:8765/investigate`.
+
+## Research backend
 
 Synthetic bridge diagnosis research prototype; not a structural safety tool. Python 3.11+ recommended (tested with Python 3.13 and NumPy 2.3.5).
 

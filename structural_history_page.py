@@ -34,7 +34,7 @@ def _decision(entry, current_id):
     transfer = result["transfer"]
     explanation = entry["explanation"]
     heading = "Original decision" if entry["predecessor"] is None else "Reassessment decision"
-    current = " · Latest published decision" if entry["id"] == current_id else ""
+    status = "Latest published decision" if entry["id"] == current_id else "Recorded decision"
     change = ""
     if explanation["action_changed"] is not None:
         change = ("<p>The planner changed its action.</p>" if explanation["action_changed"]
@@ -54,7 +54,7 @@ def _decision(entry, current_id):
 
     return f"""
       <article class="panel">
-        <p class="eyebrow">Revision {entry["revision"]}{current}</p>
+        <p class="eyebrow">{status}</p>
         <h3>{heading}</h3>
         <p><strong>{escape(_action(decision))}</strong></p>
         {change}
@@ -65,13 +65,12 @@ def _decision(entry, current_id):
 def _correction(entry):
     return f"""
       <article class="panel">
-        <p class="eyebrow">Evidence revision {entry["revision"]}</p>
+        <p class="eyebrow">Recorded correction</p>
         <h3>Corrected target observation</h3>
         <p>After-pilot displacement: <strong>{_mm(entry.get("previous_after_mm"))}
           → {_mm(entry.get("after_mm"))}</strong></p>
         <p>{escape(entry["reason"])}</p>
-        <p class="muted">Acquisition <code>{escape(entry["acquisition"])}</code> ·
-          Evidence version {entry["previous_evidence_id"]} → {entry["evidence_id"]}</p>
+        <p class="muted">Acquisition <code>{escape(entry["acquisition"])}</code></p>
       </article>"""
 
 
@@ -221,14 +220,14 @@ def render_history(history):
             correction = corrections[revision]
             events.append(_correction(correction))
             pilot = _pilot(previous)
-            stages.append((f"correction-{revision}", f"Correction · R{revision}",
+            stages.append((f"correction-{revision}", "Corrected reading",
                            pilot["asset"] if pilot else "", _correction_snapshot(correction, previous)))
         if revision in decisions:
             entry = decisions[revision]
             events.append(_decision(entry, case["current_decision"]))
             label = "Original decision" if entry["predecessor"] is None else "Successor decision"
             asset = entry["result"]["assumptions"]["pilot"]["asset"]
-            stages.append((f"decision-{revision}", f"{label} · R{revision}", asset, _decision_snapshot(entry)))
+            stages.append((f"decision-{revision}", label, asset, _decision_snapshot(entry)))
             previous = entry
     viewer = _viewer(stages) if stages else ""
     timeline = "".join(events) if events else "<p>No decision has been published yet.</p>"
@@ -268,14 +267,14 @@ def _page(content, *, viewer=False):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Decision history · SwarmMind</title>
+  <title>Dolphin · Decision history</title>
   <link rel="stylesheet" href="/demo.css">
   {scene_script}
 </head>
 <body>
   <header class="site-header"><div class="masthead">
-    <a class="wordmark" href="/">SwarmMind</a>
-    <nav aria-label="Main navigation"><a href="/transfer">Transfer investigation</a></nav>
+    <a class="wordmark" href="/">Dolphin</a>
+    <nav aria-label="Main navigation"><a href="/transfer">Transfer investigation</a><!-- product-navigation --></nav>
   </div></header>
   <main class="wrap" id="main">{content}
   </main>

@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/ai01.css">
-  <title>SwarmMind · Evidence replay</title>
-  <script type="module" src="/ai01.js"></script>
+  <meta name="description" content="Causal decision support for bridges">
+  <link rel="stylesheet" href="/investigate.css">
+  <title>Dolphin · Bridge investigation</title>
+  <script type="module" src="/investigate.js"></script>
 </head>
 <body class="structural-matte">
-  <header class="masthead"><strong>SwarmMind</strong><span>AI-01 / Experimental replay</span></header>
+  <header class="masthead"><strong>Dolphin</strong><span>Causal decision support for bridges</span></header>
   <main>
-    <p id="load-status" role="status">Opening saved replay…</p>
+    <p id="load-status" role="status">Opening investigation…</p>
     <div id="workspace" hidden>
       <header class="decision">
         <div aria-live="polite"><p class="eyebrow" id="decision-context"></p>
@@ -73,7 +74,7 @@
       <form method="dialog"><button aria-label="Close decision receipt">Close</button></form>
     </header>
     <div class="receipt-pair"><section id="original-receipt"></section><section id="recheck" hidden></section></div>
-    <footer class="receipt-tools"><button id="recheck-open" type="button" hidden>View recorded recheck</button>
+    <footer class="receipt-tools"><button id="recheck-open" type="button" hidden>View later recheck</button>
       <button id="receipt-export" type="button">Export receipt</button>
     </footer>
   </dialog>

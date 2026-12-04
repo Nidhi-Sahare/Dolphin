@@ -1,8 +1,21 @@
-# SwarmMind CausalTwin demo
+# Dolphin
 
-An evidence-to-decision lab for one synthetic bridge bay. The page runs locally, uses a Python backend, and requires no network service. The previous research checkpoints remain in the repository history.
+Causal decision support for bridges. Dolphin runs locally on synthetic evidence and requires no network service.
 
-## Run locally
+## Open the bridge investigation
+
+From the repository root in PowerShell, use the configured Python environment with NumPy installed:
+
+~~~powershell
+$demoPython = (Get-Command python).Source
+$investigationDb = Join-Path $env:TEMP ("dolphin-" + [guid]::NewGuid() + ".sqlite")
+& $demoPython ai01_replay.py replay ai01_held_out.jsonl --db $investigationDb
+& $demoPython causaltwin_server.py --investigation-db $investigationDb
+~~~
+
+Open **http://127.0.0.1:8765/investigate** in Edge. Advance from **Initial evidence** through **Matched trials** to **Later evidence**. Select an arrow to inspect its recorded evidence or open the **Decision receipt** to review the selected decision. The Matched trials receipt includes the later recheck.
+
+## Open the structural investigation
 
 Use Python 3.12 and the pinned NumPy dependency. Run the server from the repository root, then visit `http://127.0.0.1:8765` in a browser.
 
@@ -48,7 +61,7 @@ These are fixed synthetic traces selected for demonstration. The matched-pilot a
 2. Switch to **Stiffness loss**. The decision favors restoring spring stiffness. Open **Compare by model** and show that both declared models predict improvement at the same 1,000 N load. Look at the different response estimates and the cost.
 3. Change **Alternate repair efficacy** from 85% to 20% and recalculate. The nominal model favors restoration, the alternate model prefers defer, and the robust gate returns **Defer and request evidence**. The observation panel did not change. Pre-action observations cannot establish how effective the intervention will be.
 4. Use **Previous** in the replay to show the evidence-to-posterior progression, then **Next** to return to the model preferences. Download the trace.
-5. Close with the held-out results, including the misleading-evidence and weak-repair failures. Explain that this is a simulator and that dynamic causal discovery is outside the implemented AI-01 scope.
+5. Close with the held-out results, including the misleading-evidence and weak-repair cases. Structural investigation compares declared models on synthetic evidence.
 
 ## Reproduction
 

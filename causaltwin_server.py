@@ -1,4 +1,4 @@
-"""Serve the local SwarmMind demonstration with a standard-library HTTP server."""
+"""Serve Dolphin and its bridge investigation tools on loopback."""
 import argparse
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -21,8 +21,8 @@ PAGES = {"/": ("index.html", "text/html"), "/investigation": ("index.html", "tex
          "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
-         "/ai01.css": ("ai01.css", "text/css"),
-         "/ai01.js": ("ai01.js", "text/javascript"),
+         "/investigate.css": ("ai01.css", "text/css"),
+         "/investigate.js": ("ai01.js", "text/javascript"),
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
          "/decision-ledger.css": ("decision-ledger.css", "text/css"),
          "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
@@ -77,6 +77,8 @@ def calculate(request):
 
 class Handler(BaseHTTPRequestHandler):
     def send_bytes(self, content, kind, status=200):
+        if kind == "text/html" and getattr(self.server, "ai01_db", None) is not None:
+            content = content.replace(b"<!-- product-navigation -->", b'<a href="/investigate">Bridge investigation</a>')
         self.send_response(status)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
@@ -91,15 +93,21 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(json.dumps(value, allow_nan=False).encode(), "application/json", status)
 
     def do_GET(self):
-        if self.path == "/ai01" and self.server.ai01_db is not None:
+        replay_db = getattr(self.server, "ai01_db", None)
+        if self.path == "/ai01" and replay_db is not None:
+            self.send_response(308)
+            self.send_header("Location", "/investigate")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.path == "/investigate" and replay_db is not None:
             self.send_bytes((ASSETS / "ai01.html").read_bytes(), "text/html")
-        elif self.path == "/api/ai01/replay" and self.server.ai01_db is not None:
+        elif self.path == "/api/investigate/replay" and replay_db is not None:
             from ai01_replay import history
 
             try:
-                records = history(self.server.ai01_db)
+                records = history(replay_db)
             except (OSError, sqlite3.Error, ValueError):
-                self.send_json({"error": "The recorded AI-01 history could not be opened."}, 503)
+                self.send_json({"error": "The recorded investigation could not be opened."}, 503)
             else:
                 self.send_json(records)
         elif self.path == "/" and getattr(self.server, "history_store", None) is not None:
@@ -241,14 +249,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument("--history-db", type=Path, help="enable the ledger for this existing SQLite store")
-    parser.add_argument("--ai01-db", type=Path, help="enable the AI-01 replay for this existing experimental SQLite store")
+    parser.add_argument("--investigation-db", "--ai01-db", type=Path,
+                        help="enable Dolphin's investigation using this existing replay database")
     args = parser.parse_args()
     try:
-        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.ai01_db)
+        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.investigation_db)
     except (OSError, sqlite3.Error, ValueError) as exc:
         parser.error(str(exc))
     with httpd:
-        print(f"SwarmMind CausalTwin available at http://127.0.0.1:{httpd.server_port}", flush=True)
+        path = "/investigate" if args.investigation_db is not None else "/"
+        print(f"Dolphin available at http://127.0.0.1:{httpd.server_port}{path}", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

@@ -268,7 +268,7 @@ def _correction(trace, parent, waiting):
     if not waiting:
         trace = dict(trace, status="recorded")
     return f"""<article class="ledger-plate ledger-correction" id="correction-{revision}" tabindex="-1">
-      <header><h2>Correction</h2><span>Revision {revision}</span></header>
+      <header><h2>Correction</h2><span>{"Pending reassessment" if waiting else "Recorded evidence"}</span></header>
       {f'<p class="ledger-reason">{_text(trace.get("reason"))}</p>' if waiting else ''}
       {_decision_copy(trace, 'Pending', parent) if waiting else ''}
       {_delta(_pilot(parent), _pilot(trace))}
@@ -332,17 +332,17 @@ def render_ledger(history):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Decision ledger · SwarmMind</title>
+  <title>Dolphin · Decision history</title>
   <link rel="stylesheet" href="/decision-ledger.css">
   <script type="module" src="/decision-ledger.js"></script>
   <script type="module" src="/decision-fork.js"></script>
 </head>
 <body class="decision-ledger">
   <header class="ledger-top"><div class="ledger-wrap">
-    <a class="ledger-brand" href="/">SwarmMind</a>
+    <a class="ledger-brand" href="/">Dolphin</a>
     <nav aria-label="Main navigation"><a href="/decision-history?case={quote(case['name'], safe='')}" aria-current="page">Decision history</a>
       <a href="/investigation">Structural investigation</a><a href="/transfer">Transfer investigation</a>
-      <a href="/decision-history/open">Open case</a></nav>
+      <a href="/decision-history/open">Open case</a><!-- product-navigation --></nav>
   </div></header>
   <aside class="ledger-boundary" aria-label="Claim boundaries"><p class="ledger-wrap">
     <strong>Read this first</strong> {_text(BOUNDARY_TEXT)}</p></aside>
@@ -370,7 +370,7 @@ def record_links(history):
                  if entry["trace"].get("parent_decision_id") is not None}
     links = []
     for revision in sorted(correction_revisions | decisions.keys()):
-        links.append(f'<a href="#correction-{_text(revision)}">Correction {_text(revision)}</a>')
+        links.append(f'<a href="#correction-{_text(revision)}">Corrected reading</a>')
         if revision in decisions:
             trace = decisions[revision]
             decision_id = _text(trace["decision_id"])

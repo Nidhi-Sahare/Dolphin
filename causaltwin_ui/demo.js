@@ -275,7 +275,7 @@ byId("previous").addEventListener("click", () => { step--; renderStep(); });
 byId("next").addEventListener("click", () => { step++; renderStep(); });
 byId("download").addEventListener("click", () => {
   const link = element("a");
-  link.download = "swarmmind-decision.json";
+  link.download = "dolphin-decision.json";
   link.href = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], {type: "application/json"}));
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 2000);

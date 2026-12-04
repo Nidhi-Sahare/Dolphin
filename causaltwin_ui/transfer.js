@@ -255,7 +255,7 @@ download.addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2) + "\n"], { type: "application/json" }));
   const link = node("a", "");
   link.href = url;
-  link.download = "swarmmind-transfer-" + report.inputs.scenario + "-" + report.inputs.stage + ".json";
+  link.download = "dolphin-transfer-" + report.inputs.scenario + "-" + report.inputs.stage + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
