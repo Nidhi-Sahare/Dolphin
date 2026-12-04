@@ -16,9 +16,9 @@ VALUES = {"before_mm": ("Before-pilot displacement", " mm"), "after_mm": ("After
 UNCERTAINTIES = {"displacement_error": ("Displacement uncertainty per reading", " mm"),
                  "stiffness_error": ("Stiffness uncertainty", ""), "error_bound": ("Bench uncertainty", ""),
                  "sigma": ("Measurement uncertainty", "")}
-ACTION_RANGES = {"structural_intervention": "Modeled displacement range if repaired",
-                 "sensor_correction": "Modeled displacement range if sensor corrected",
-                 "defer": "Modeled displacement range if deferred"}
+ACTION_RANGES = {"structural_intervention": "What the model expects if repaired",
+                 "sensor_correction": "What the model expects if sensor corrected",
+                 "defer": "What the model expects if deferred"}
 RANGE_BASES = {"before_pilot": "Action ranges use the model run before the pilot check.",
                "pilot_qualified": "Action ranges include the modeled pilot and bench efficacy bounds."}
 
@@ -101,21 +101,24 @@ def _scene_details(trace, *, correction=False):
         {_readings([(label, _interval(intervals.get(action))) for action, label in ACTION_RANGES.items()])}
         {explanation}
       </div>
-      <div class="fork-pilot"><h3>Pilot-compatible envelope by mechanical variant</h3>
+      <div class="fork-pilot"><h3>Does the pilot result fit the model? <small>(pilot-compatible envelope, by mechanical variant)</small></h3>
         {''.join(variants) or '<p>Unavailable</p>'}
       </div>"""
 
 
 def _scene_snapshot(trace, *, correction=False):
     ranges = {} if correction else trace.get("model_ranges", {})
-    measurement = _pilot(trace).get("values", {}).get("after_mm")
+    pilot = _pilot(trace)
+    measurement = pilot.get("values", {}).get("after_mm")
+    uncertainty = pilot.get("uncertainty", {}).get("displacement_error")
     data = dict(intervals=ranges.get("action_intervals_mm", {}), reading=measurement if _number(measurement) else None,
-                outcome=trace.get("outcome") if ranges else None)
+                uncertainty=uncertainty if _number(uncertainty) else None, envelopes=ranges.get("pilot_envelopes", []),
+                outcome=trace.get("outcome") if ranges else None, action=trace.get("action"), reason=trace.get("reason"))
     payload = escape(json.dumps(data, allow_nan=False), quote=True)
     return f'<template data-fork-record="{payload}">{_scene_details(trace, correction=correction)}</template>'
 
 
-def _fork(history, controls):
+def _fork(history, controls, filmstrip):
     pending = history.get("pending_decision")
     entries = history["decisions"]
     latest = pending or (entries[-1]["trace"] if entries else {})
@@ -131,13 +134,15 @@ def _fork(history, controls):
           <div class="fork-viewport" data-fork-viewport>
             <canvas data-fork-bridge aria-hidden="true"></canvas>
             <canvas data-fork-overlay aria-hidden="true"></canvas>
-            <p class="fork-scale">Study bay · Modeled displacement exaggerated ×6,000<br>Illustrative geometry</p>
+            <p class="fork-scale">Displacement exaggerated ×6,000, modeled, illustrative geometry</p>
+            <div class="fork-poster" aria-hidden="true"><p data-poster-outcome></p><p data-poster-reason></p></div>
             <p class="fork-unavailable" data-fork-unavailable hidden>Scene unavailable. Recorded ranges remain below.</p>
           </div>
           <figcaption>Action ranges and the after-pilot reading use separate markers.</figcaption>
         </figure>
         {controls}
       </div>
+      {filmstrip}
       <div class="fork-details" data-fork-details>{_scene_details(latest, correction=bool(pending))}</div>
     </section>"""
 
@@ -245,6 +250,8 @@ def render_ledger(history):
         </aside>"""
     origin_link = (f'<a href="#decision-{_text(decisions[0]["trace"]["decision_id"])}">Original decision</a>'
                    if decisions else "")
+    filmstrip = f'''<nav class="ledger-index ledger-wrap" aria-label="Select a record">{origin_link}
+      <span data-ledger-links>{record_links(history)}</span></nav>'''
     boundary = "".join(f"<li>{item}</li>" for item in BOUNDARIES)
     return f"""<!doctype html>
 <html lang="en">
@@ -264,13 +271,11 @@ def render_ledger(history):
       <a href="/decision-history/open">Open case</a></nav>
   </div></header>
   <aside class="ledger-boundary" aria-label="Claim boundaries"><ul class="ledger-wrap">{boundary}</ul></aside>
-  <main class="ledger-wrap">
-    <header class="ledger-intro"><h1>Decision ledger</h1><p>Case <code>{_text(case['name'])}</code></p></header>
-    {_fork(history, controls)}
-    <div class="ledger-desk">
+  <main>
+    <header class="ledger-intro ledger-wrap"><h1>Decision ledger</h1><p>Case <code>{_text(case['name'])}</code></p></header>
+    {_fork(history, controls, filmstrip)}
+    <div class="ledger-desk ledger-wrap">
       <section class="ledger-timeline" aria-label="Recorded decisions and corrections">
-        <nav class="ledger-index" aria-label="Select a record">{origin_link}
-          <span data-ledger-links>{record_links(history)}</span></nav>
         {original}
         <div data-ledger-updates>{render_updates(history)}</div>
       </section>
@@ -285,12 +290,19 @@ def record_links(history):
     correction_revisions = {trace["revision"] for trace in history.get("pending_records", [])}
     if active:
         correction_revisions.add(active["revision"])
-    decisions = {entry["revision"]: entry["trace"]["decision_id"] for entry in history["decisions"]
+    traces = {entry["trace"]["decision_id"]: entry["trace"] for entry in history["decisions"]}
+    decisions = {entry["revision"]: entry["trace"] for entry in history["decisions"]
                  if entry["trace"].get("parent_decision_id") is not None}
     links = []
     for revision in sorted(correction_revisions | decisions.keys()):
         links.append(f'<a href="#correction-{_text(revision)}">Correction {_text(revision)}</a>')
         if revision in decisions:
-            decision_id = _text(decisions[revision])
-            links.append(f'<a href="#decision-{decision_id}">Decision {decision_id}</a>')
+            trace = decisions[revision]
+            decision_id = _text(trace["decision_id"])
+            parent = traces.get(trace.get("parent_decision_id"))
+            before, after = (_pilot(record).get("values", {}).get("after_mm") for record in (parent, trace))
+            thread = (f"{before:.4f} → {after:.4f} mm" if _number(before) and _number(after)
+                      else "Reading change not recorded")
+            links.append(f'<a href="#decision-{decision_id}" data-successor>Decision {decision_id}'
+                         f'<small>{_text(trace.get("outcome"))} · {_text(thread)}</small></a>')
     return "".join(links)

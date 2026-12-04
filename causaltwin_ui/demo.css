@@ -354,15 +354,15 @@ footer p { max-width: 75ch; }
 }
 .structural-matte {
   color-scheme: dark;
-  --ink: #f3eee3;
-  --paper: #171817;
-  --sheet: #201f1c;
-  --slate: #262624;
-  --muted: #c5bfb2;
-  --line: #52504a;
+  --ink: #e1e9f0;
+  --paper: #0b1016;
+  --sheet: #131c26;
+  --slate: #182430;
+  --muted: #a8b9ca;
+  --line: #354756;
   --oxide: #efb581;
-  --control-line: #777166;
-  --scene-background: #181917;
+  --control-line: #526678;
+  --scene-background: #0b1016;
 }
 .structural-matte .site-header,
 .structural-matte .studio { color: var(--ink); background: var(--paper); }
@@ -371,12 +371,12 @@ footer p { max-width: 75ch; }
 .structural-matte :is(.mast-label, .brand-context, .masthead nav a, .studio figcaption, .studio .status-line) { color: var(--muted); }
 .structural-matte .masthead nav a:is(:hover, [aria-current="page"]) { color: var(--ink); border-color: var(--oxide); }
 .structural-matte :focus-visible { outline-color: var(--oxide); }
-.structural-matte :is(.studio button, .studio summary, .dossier-link, .dossier button) {
+.structural-matte :is(.studio button, .studio summary, .dossier-link, .dossier button, .history-entry button) {
   color: var(--ink);
   background: var(--slate);
   border-color: var(--control-line);
 }
-.structural-matte :is(.studio button:hover, .studio summary:hover, .dossier-link:hover, .dossier button:hover:not(:disabled)) {
+.structural-matte :is(.studio button:hover, .studio summary:hover, .dossier-link:hover, .dossier button:hover:not(:disabled), .history-entry button:hover) {
   color: var(--ink);
   background: var(--sheet);
   border-color: var(--oxide);
@@ -389,6 +389,8 @@ footer p { max-width: 75ch; }
 .structural-matte :is(.assumptions-fields, .component-menu[open], .studio .status-line p, .decision) { background: var(--sheet); }
 .structural-matte :is(.assumptions-fields, .component-menu[open], .inspector, select, input[type="number"]) { border-color: var(--line); }
 .structural-matte .decision[data-state] { border-color: var(--line); }
+.structural-matte .decision-comparison[data-state] > div:last-child { border-color: var(--line); }
+.structural-matte #target-check:not(:disabled) { color: var(--ink); background: var(--slate); border-color: var(--control-line); }
 .structural-matte .probability progress { background: var(--line); }
 .structural-matte .probability progress::-webkit-progress-bar { background: var(--line); }
 @media (prefers-reduced-motion: reduce) {

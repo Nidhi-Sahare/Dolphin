@@ -25,10 +25,12 @@ const matteScene = {
   colors: {...colors, ground: matteGround, grid: [.125, .13, .12], guide: [.125, .13, .12], shadow: [.066, .068, .063]},
 };
 const investigationScene = {
-  ...matteScene, highlight: [.94, .71, .51], dim: [.21, .21, .20], lightLevels: [.68, .33, .028],
+  ...matteScene, wireframe: true, background: [.043, .063, .086], canvasBackground: "#0b1016",
+  highlight: [.42, .55, .64], dim: [.14, .19, .23], lightLevels: [.77, .18, 0],
   colors: {
-    ...matteScene.colors, steel: [.45, .46, .44], gusset: [.34, .35, .33], concrete: [.57, .55, .51],
-    joint: [.39, .38, .35], road: [.28, .29, .27], paint: [.46, .44, .39], rail: [.43, .44, .41],
+    ...matteScene.colors, ground: [.043, .063, .086], grid: [.073, .095, .124], guide: [.089, .112, .143],
+    steel: [.23, .30, .36], gusset: [.19, .25, .30], concrete: [.21, .27, .31],
+    joint: [.20, .27, .32], road: [.16, .21, .25], paint: [.18, .23, .27], rail: [.24, .31, .36],
   },
 };
 const light = unit([-4, 8, 5]);
@@ -202,8 +204,12 @@ function createWebGL(canvas, geometry, scene) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const data = [];
-  for (const face of [...geometry.ground, ...geometry.structure]) {
-    for (const corner of [0,1,2,0,2,3]) {
+  const faces = scene.wireframe
+    ? [...geometry.ground.filter((face) => face.material === "guide" && face.normal[1] > 0), ...geometry.structure]
+    : [...geometry.ground, ...geometry.structure];
+  const corners = scene.wireframe ? [0,1,1,2,2,3,3,0] : [0,1,2,0,2,3];
+  for (const face of faces) {
+    for (const corner of corners) {
       data.push(...face.points[corner], ...face.normal, ...face.color, face.component?.index || 0,
         Number(face.bay), Number(!face.component));
     }
@@ -233,7 +239,7 @@ function createWebGL(canvas, geometry, scene) {
     for (const name of ["eye","forward","right","up"]) gl.uniform3fv(uniforms[name],camera[name]);
     gl.uniform1f(uniforms.aspect,camera.aspect);
     gl.uniform1f(uniforms.selection,selected?.index || 0);
-    gl.drawArrays(gl.TRIANGLES,0,data.length / 12);
+    gl.drawArrays(scene.wireframe ? gl.LINES : gl.TRIANGLES,0,data.length / 12);
   };
 }
 
@@ -256,17 +262,26 @@ function createCanvasFallback(canvas, geometry, scene) {
       const diffuse = face.component ? ambient + directional*Math.max(0,dot(face.normal, light)) : 1;
       let tone = scale(base,diffuse);
       if (selected && face.component && !highlighted) tone = mix(tone,scene.colors.ground,.23);
-      context.fillStyle = "rgb(" + tone.map((v)=>Math.round(v*255)).join(",") + ")";
+      const color = "rgb(" + tone.map((v)=>Math.round(v*255)).join(",") + ")";
       context.beginPath();
       context.moveTo(...points[0].slice(0,2));
       points.slice(1).forEach(([x,y]) => context.lineTo(x,y));
       context.closePath();
-      context.fill();
+      if (scene.wireframe) {
+        context.strokeStyle = color;
+        context.lineWidth = 1;
+        context.stroke();
+      } else {
+        context.fillStyle = color;
+        context.fill();
+      }
     }
     context.fillStyle = scene.canvasBackground;
     context.fillRect(0,0,width,height);
     for (const face of geometry.ground) {
-      if (face.material !== "ground" && face.normal[1] > 0) paint(face,face.points.map(project));
+      if ((scene.wireframe ? face.material === "guide" : face.material !== "ground") && face.normal[1] > 0) {
+        paint(face,face.points.map(project));
+      }
     }
     const visible = geometry.structure.filter(({normal,points}) => dot(normal,sub(eye,points[0])) > 0);
     const projected = visible.map((face) => {
@@ -410,7 +425,7 @@ function mount(root) {
     const moving = view.some((value,i) => Math.abs(value-goal[i]) > .002);
     if (!moving) view = goal.slice();
     camera = cameraBasis(view,width/height);
-    draw(camera,selected);
+    draw(camera,selected || (scene.wireframe ? components.get("bay") : null));
     positionMarker(canvas.clientWidth,canvas.clientHeight);
     if (moving) invalidate();
   }
@@ -628,19 +643,23 @@ export function bayReadings(rows) {
 }
 
 export function createBayView(canvas, useCanvas) {
-  const geometry = bridgeGeometry(matteScene);
-  const draw = useCanvas ? createCanvasFallback(canvas,geometry,matteScene) : createWebGL(canvas,geometry,matteScene);
+  const geometry = bridgeGeometry(investigationScene);
+  const draw = useCanvas ? createCanvasFallback(canvas,geometry,investigationScene) : createWebGL(canvas,geometry,investigationScene);
   if (!draw) return null;
   const bay = geometry.components.get("bay");
-  return function render(focusBay) {
+  return function render(focusBay, approach = 0, lowDetail = false) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (!width || !height) return null;
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const ratio = Math.min(window.devicePixelRatio || 1, lowDetail ? 1 : 1.5);
+    const pixelWidth = Math.round(width * ratio);
+    const pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+      canvas.width = pixelWidth;
+      canvas.height = pixelHeight;
+    }
     const aspect = width / height;
-    const camera = cameraBasis([-.4,.27,Math.max(29,27/aspect),-4,6.4,0],aspect);
+    const camera = cameraBasis([-.4,.27,Math.max(33,30/aspect) * (1-.13*approach),-4-2*approach,6.5,0],aspect);
     draw(camera,focusBay ? bay : null);
     return (point) => {
       const relative = sub(point,camera.eye);

@@ -13,7 +13,7 @@ const cases = [
 
 async function checkLedger(browser, [name, reading, uncertainty, outcome, reason], index) {
   const viewport = index % 2 ? { width: 390, height: 844 } : { width: 1280, height: 850 };
-  const page = await browser.newPage({ viewport, reducedMotion: "reduce" });
+  const page = await browser.newPage({ viewport, reducedMotion: index === 0 ? "no-preference" : "reduce" });
   const errors = [];
   const requests = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -39,14 +39,19 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     await fork.locator(`[data-fork-viewport][data-drawn-stage="${originalId}"]`).waitFor();
     const overlay = fork.locator("[data-fork-overlay]");
     const initialPlot = await overlay.evaluate((canvas) => canvas.toDataURL());
-    assert.match(await scene.innerText(), /Modeled displacement range if repaired/);
-    assert.match(await scene.innerText(), /Pilot-compatible envelope by mechanical variant/);
+    assert.match(await scene.innerText(), /What the model expects if repaired/);
+    assert.match(await scene.innerText(), /pilot-compatible envelope, by mechanical variant/);
     assert.equal(await scene.locator('[data-compatible="true"]').count(), 1);
     assert.deepEqual(await page.getByRole("complementary", { name: "Claim boundaries" }).getByRole("listitem").allTextContents(),
       ["Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only"]);
 
+    const beforeDraft = requests.length;
     await page.getByLabel("Corrected reading").fill(reading);
     await page.getByLabel("Uncertainty per reading").fill(uncertainty);
+    if (reading && Number.isFinite(Number(reading))) {
+      await page.waitForFunction((before) => document.querySelector("[data-fork-overlay]").toDataURL() !== before, initialPlot);
+    }
+    assert.equal(requests.length, beforeDraft);
     await page.getByRole("button", { name: "Reassess", exact: true }).click();
     await page.getByText("Reassessment pending.", { exact: true }).waitFor();
     await page.getByText("Evidence delta", { exact: true }).waitFor();
@@ -61,6 +66,7 @@ async function checkLedger(browser, [name, reading, uncertainty, outcome, reason
     assert.equal(await sceneOutcome.textContent(), outcome);
     if (outcome === "Cannot assess") assert.equal(await scene.locator("[data-fork-reason]").textContent(), reason);
     if (outcome === "Defer") assert.equal(await scene.locator('[data-compatible="true"]').count(), 0);
+    if (outcome === "Defer") assert.match(await page.locator("[data-successor]").textContent(), /0\.8066 → 0\.8800 mm/);
     assert.equal(await original.evaluate((node, initial) => node === initial, originalNode), true);
     assert.equal(await original.evaluate((node) => node.outerHTML), originalHTML);
 

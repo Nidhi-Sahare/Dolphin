@@ -264,7 +264,7 @@ def render_history_entry():
 def _page(content, *, viewer=False):
     scene_script = '<script src="/history-viewer.js" type="module"></script>' if viewer else ""
     return f"""<!doctype html>
-<html lang="en">
+<html lang="en" class="structural-matte">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

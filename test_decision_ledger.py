@@ -169,12 +169,12 @@ def test_old_record_ranges_stay_unavailable_after_publishing_new_decision(tmp_pa
         previous_bytes = db.execute("SELECT * FROM decisions WHERE id = ?", (legacy["id"],)).fetchone()
     with live_server(store.path) as base:
         before_html, _ = fetch(base, PATH)
-        assert 'Modeled displacement range if repaired</dt><dd>Unavailable</dd>' in before_html
+        assert 'What the model expects if repaired</dt><dd>Unavailable</dd>' in before_html
         assert 'data-fork-outcome>Unavailable<' in before_html
         queued = json.loads(fetch(base, CORRECT, dict(case="bay-a", after_mm="0.88", uncertainty="0.004"))[0])
         fetch(base, RUN, dict(case="bay-a", revision=queued["pending_revision"]))
         page, _ = fetch(base, PATH)
-        assert 'Modeled displacement range if repaired</dt><dd>Unavailable</dd>' in page
+        assert 'What the model expects if repaired</dt><dd>Unavailable</dd>' in page
         assert 'data-compatible="false"' in page
 
     original, successor = store.list_decisions("bay-a")
