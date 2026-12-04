@@ -107,8 +107,20 @@ def _pilot_interval(row, protocol, bench_protocol, point, models):
     return interval, compatibility, None
 
 
+OUTCOMES = {"structural_intervention": "Repair", "defer": "Defer", "sensor_correction": "Correct sensor"}
+
+
+def _recommendation(action, previous_action, reason, unavailable=None):
+    if unavailable:
+        return dict(outcome="Cannot assess", reason=unavailable)
+    if action != "defer" and action == previous_action:
+        return dict(outcome="Recommendation unchanged", reason=reason)
+    return dict(outcome=OUTCOMES[action], reason=reason)
+
+
 def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode, protocol, pilot_protocol,
-                     point=OperatingPoint(), compromised=(), revoked=(), budget=1.25):
+                     point=OperatingPoint(), compromised=(), revoked=(), budget=1.25,
+                     require_target=True, previous_action=None):
     """Require in-domain target evidence before following a bench-based repair."""
     primary, instruments = tuple(primary), tuple(instruments)
     registry = {i.source:i for i in instruments}
@@ -120,7 +132,16 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
                                    revoked=revoked,budget=budget)
     assessment = dict(status="not_required", reasons=[], purchases=[], evidence=[], compatibility=[], interval=None)
     if report["decision"] != "structural_intervention":
-        return dict(**report, transfer=assessment)
+        action = report["decision"]
+        unavailable = None
+        if report["diagnosis"] == "unsupported":
+            unavailable = "Primary evidence is outside the fixed causal model's support"
+        elif not any(row["status"] == "accepted" for row in report["analysis"]["ledger"]):
+            unavailable = "No accepted measurements are available"
+        reason = ("No modeled intervention passed the evidence and utility checks" if action == "defer"
+                  else "Independent evidence supports a modeled sensor correction")
+        return dict(**report, transfer=assessment,
+                    recommendation=_recommendation(action, previous_action, reason, unavailable))
 
     blocked = set(compromised) | set(revoked) | snapshot.revoked
     observed = report["evidence"]
@@ -156,6 +177,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
             return None,None,reason
         return None,None,"required observation unavailable or wrong type"
 
+    unavailable = None
     if "replicate_bench" in added:
         extra, instrument, reason = buy("replicate_bench", BenchOutcome)
         if extra:
@@ -171,6 +193,8 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
 
     if not assessment["reasons"]:
         pilot, _, reason = buy("target_pilot",TargetPilot)
+        if pilot is None and require_target:
+            unavailable = reason
         if pilot:
             models = [Model(**row) for row in report["analysis"]["mechanics"]]
             plausible = {r["model"] for r in report["analysis"]["alternatives"]["structural_intervention"]["models"]
@@ -205,4 +229,7 @@ def acquire_transfer(primary, instruments, *, snapshot, offers, collect, episode
         report["eligible"]["structural_intervention"] = False
         report["reasons"]["structural_intervention"].extend(assessment["reasons"])
         report["requests"].extend(assessment["reasons"])
-    return {**report, "decision":final, "acquisition_cost":spent, "transfer":assessment}
+    reason = (assessment["reasons"][0] if assessment["reasons"] else
+              "The synthetic pilot is compatible under the declared protocol and repair passes the modeled checks")
+    return {**report, "decision":final, "acquisition_cost":spent, "transfer":assessment,
+            "recommendation": _recommendation(final, previous_action, reason, unavailable)}

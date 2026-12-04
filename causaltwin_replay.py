@@ -94,7 +94,9 @@ def replay_panel(panel, request, configuration):
         collected[offer.key] = row
         return row
 
-    result = acquire_transfer(primary, current_instruments, collect=collect, pilot_protocol=pilot_protocol, **current_context)
+    result = acquire_transfer(primary, current_instruments, collect=collect, pilot_protocol=pilot_protocol,
+                              require_target=stage == "target", previous_action=configuration.get("previous_action"),
+                              **current_context)
     transfer = result["transfer"]
     option = provisional["analysis"]["alternatives"][provisional["decision"]]
     pilot = collected.get("target_pilot")
@@ -116,7 +118,7 @@ def replay_panel(panel, request, configuration):
                     provenance=pilot_provenance),
         decision=dict(action=result["decision"], label=ACTIONS[result["decision"]],
                       eligible=result["eligible"], reasons=result["reasons"], requests=result["requests"],
-                      acquisition_cost=result["acquisition_cost"]),
+                      acquisition_cost=result["acquisition_cost"], **result["recommendation"]),
         transfer=transfer, evidence=result["evidence"], trust_rejections=result["trust_rejections"],
         purchases=result["purchases"],
         assumptions=dict(operating_point=asdict(point), protocol=asdict(protocol), pilot=asdict(pilot_protocol)),
