@@ -1,11 +1,26 @@
 """Render stored synthetic decisions without invoking a planner or worker."""
 from html import escape
+from math import isfinite
 
 
 DISCLOSURE = "Synthetic measurements · Illustrative geometry · Fixed causal model · Pilot evidence only."
 
 
+def _mm(value, *, uncertainty=False):
+    if type(value) not in (int, float) or not isfinite(value):
+        return "Unavailable"
+    return f"± {value:.3f} mm per reading" if uncertainty else f"{value:.6f} mm"
+
+
+def _action(decision):
+    outcome = decision.get("outcome")
+    return outcome if outcome in ("Cannot assess", "Recommendation unchanged") else decision["label"]
+
+
 def _planner_reasons(result):
+    decision = result["decision"]
+    if decision.get("outcome") in ("Cannot assess", "Recommendation unchanged") and decision.get("reason"):
+        return [decision["reason"]]
     return result["transfer"]["reasons"] or result["decision"]["reasons"].get(result["decision"]["action"], [])
 
 
@@ -41,7 +56,7 @@ def _decision(entry, current_id):
       <article class="panel">
         <p class="eyebrow">Revision {entry["revision"]}{current}</p>
         <h3>{heading}</h3>
-        <p><strong>{escape(decision["label"])}</strong></p>
+        <p><strong>{escape(_action(decision))}</strong></p>
         {change}
         {assessment}
       </article>"""
@@ -52,8 +67,8 @@ def _correction(entry):
       <article class="panel">
         <p class="eyebrow">Evidence revision {entry["revision"]}</p>
         <h3>Corrected target observation</h3>
-        <p>After-pilot displacement: <strong>{entry["previous_after_mm"]:.6f} mm
-          → {entry["after_mm"]:.6f} mm</strong></p>
+        <p>After-pilot displacement: <strong>{_mm(entry.get("previous_after_mm"))}
+          → {_mm(entry.get("after_mm"))}</strong></p>
         <p>{escape(entry["reason"])}</p>
         <p class="muted">Acquisition <code>{escape(entry["acquisition"])}</code> ·
           Evidence version {entry["previous_evidence_id"]} → {entry["evidence_id"]}</p>
@@ -69,9 +84,9 @@ def _summary(history, message):
     first = _pilot(decisions[0]) if decisions else None
     latest = decisions[-1]["result"] if decisions else None
     correction = history["corrections"][-1] if history["corrections"] else None
-    original_value = f'{first["after_mm"]:.6f} mm' if first else "Unavailable"
-    corrected_value = f'{correction["after_mm"]:.6f} mm' if correction else "No correction recorded"
-    uncertainty = f'± {first["displacement_error"]:.3f} mm per reading' if first else "Unavailable"
+    original_value = _mm((first or {}).get("after_mm"))
+    corrected_value = _mm(correction.get("after_mm")) if correction else "No correction recorded"
+    uncertainty = _mm((first or {}).get("displacement_error"), uncertainty=True)
     defer_reasons = _planner_reasons(latest) if latest and latest["decision"]["action"] == "defer" else []
     deferral = f"<h3>Latest planner reasons for Defer</h3>{_reason_list(defer_reasons)}" if defer_reasons else ""
     return f"""
@@ -91,13 +106,13 @@ def _summary(history, message):
 def _decision_snapshot(entry):
     result = entry["result"]
     pilot = _pilot(entry)
-    action = escape(result["decision"]["label"])
+    action = escape(_action(result["decision"]))
     evidence = "<p>Target pilot evidence is unavailable at this stage.</p>"
     if pilot:
         evidence = f"""
-        <p>Before pilot: <strong>{pilot["before_mm"]:.6f} mm</strong></p>
-        <p>After pilot: <strong>{pilot["after_mm"]:.6f} mm</strong></p>
-        <p>Measurement uncertainty: ± {pilot["displacement_error"]:.3f} mm per reading</p>
+        <p>Before pilot: <strong>{_mm(pilot.get("before_mm"))}</strong></p>
+        <p>After pilot: <strong>{_mm(pilot.get("after_mm"))}</strong></p>
+        <p>Measurement uncertainty: {_mm(pilot.get("displacement_error"), uncertainty=True)}</p>
         <p>Acquisition <code>{escape(pilot["acquisition"])}</code></p>"""
     reasons = _planner_reasons(result)
     assessment = _reason_list(reasons) if reasons else ""
@@ -109,15 +124,15 @@ def _decision_snapshot(entry):
 
 def _correction_snapshot(entry, previous):
     pilot = _pilot(previous)
-    uncertainty = f'<p>Measurement uncertainty: ± {pilot["displacement_error"]:.3f} mm per reading</p>' if pilot else ""
+    uncertainty = f'<p>Measurement uncertainty: {_mm(pilot.get("displacement_error"), uncertainty=True)}</p>' if pilot else ""
     prior = ""
     if previous:
-        label = escape(previous["result"]["decision"]["label"])
+        label = escape(_action(previous["result"]["decision"]))
         prior = f"<p>Previously published decision: <strong>{label}</strong></p>"
     return f"""
         <h3>Corrected target observation</h3>
-        <p>After-pilot displacement: <strong>{entry["previous_after_mm"]:.6f} mm
-          → {entry["after_mm"]:.6f} mm</strong></p>
+        <p>After-pilot displacement: <strong>{_mm(entry.get("previous_after_mm"))}
+          → {_mm(entry.get("after_mm"))}</strong></p>
         {uncertainty}
         <p>Correction reason: {escape(entry["reason"])}</p>
         <p>Acquisition <code>{escape(entry["acquisition"])}</code></p>

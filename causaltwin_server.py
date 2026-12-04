@@ -5,21 +5,41 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import sqlite3
+from threading import Lock
 from urllib.parse import parse_qs
 
 from causaltwin import DEFAULT_MODELS, DEFAULT_SETTINGS, SIGNALS, plan
 from causaltwin_cases import FIXTURES
 from causaltwin_replay import calculate_replay, scenarios
+from decision_ledger import record_links, render_ledger, render_updates
 from structural_evidence_store import StructuralEvidenceStore, UnknownCase
 from structural_history_page import render_history, render_history_entry
+from structural_transfer_demo import correct_displacement, reassess
 
 ASSETS = Path(__file__).with_name("causaltwin_ui")
 PAGES = {"/": ("index.html", "text/html"), "/demo.css": ("demo.css", "text/css"),
          "/demo.js": ("demo.js", "text/javascript"),
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
+         "/decision-ledger.css": ("decision-ledger.css", "text/css"),
+         "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
 HISTORY_NAVIGATION = b'<a href="/decision-history/open">Decision history</a>'
+HISTORY_ACTIONS = {"/api/decision-history/correct", "/api/decision-history/run"}
+
+
+def _reading(value):
+    if value is None or type(value) in (int, float):
+        return value
+    if not isinstance(value, str):
+        raise ValueError("Supply the reading and uncertainty as text or numbers")
+    value = value.strip()
+    if not value:
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        return value
 
 
 def calculate(request):
@@ -79,12 +99,12 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(scenarios())
         elif self.path == "/decision-history/open" and getattr(self.server, "history_store", None) is not None:
             self.send_bytes(render_history_entry().encode("utf-8"), "text/html")
-        elif self.path.partition("?")[0] == "/decision-history":
-            self.send_history()
+        elif self.path.partition("?")[0] in ("/decision-history", "/decision-history/viewer"):
+            self.send_history(render_history if self.path.partition("?")[0].endswith("/viewer") else render_ledger)
         else:
             self.send_json({"error": "Unknown route"}, 404)
 
-    def send_history(self):
+    def send_history(self, render):
         store = getattr(self.server, "history_store", None)
         if store is None:
             self.send_json({"error": "Unknown route"}, 404)
@@ -98,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": "Supply one case name using ?case=NAME"}, 400)
             return
         try:
-            page = render_history(store.history(case_ids[0]))
+            page = render(store.history(case_ids[0]))
         except UnknownCase:
             self.send_json({"error": "Case not found"}, 404)
             return
@@ -108,6 +128,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(page.encode("utf-8"), "text/html")
 
     def do_POST(self):
+        if self.path in HISTORY_ACTIONS:
+            self.send_history_action()
+            return
         calculate_request = {"/api/decision": calculate, "/api/transfer-replay": calculate_replay}.get(self.path)
         if calculate_request is None:
             self.send_json({"error": "Unknown route"}, 404)
@@ -124,18 +147,78 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.send_json(report)
 
+    def send_history_action(self):
+        store = self.server.history_store
+        if store is None:
+            self.send_json({"error": "Unknown route"}, 404)
+            return
+        local_hosts = {f"{host}:{self.server.server_port}" for host in ("127.0.0.1", "localhost")}
+        host, origin = self.headers.get("Host"), self.headers.get("Origin")
+        if host not in local_hosts or (origin is not None and origin != f"http://{host}"):
+            self.send_json({"error": "Reassessment is available from the local demo page"}, 403)
+            return
+        queue = self.path.endswith("/correct")
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 4096 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Supply a JSON request of at most 4096 bytes")
+            request = json.loads(self.rfile.read(length))
+            fields = {"case", "after_mm", "uncertainty"} if queue else {"case", "revision"}
+            if not isinstance(request, dict) or set(request) != fields:
+                raise ValueError("Unexpected reassessment fields")
+            case = request["case"]
+            if not isinstance(case, str) or not case.strip():
+                raise ValueError("A case name is required")
+            if not queue and (type(request["revision"]) is not int or request["revision"] < 1):
+                raise ValueError("A pending revision is required")
+            with self.server.history_actions:
+                history = store.history(case)
+                pending = history["status"] == "pending_reassessment"
+                message, status = "", 200
+                if queue and not pending:
+                    correct_displacement(store, case, _reading(request["after_mm"]),
+                                         "Corrected reading submitted from the decision ledger",
+                                         uncertainty=_reading(request["uncertainty"]))
+                    history = store.history(case)
+                    if history["status"] != "pending_reassessment":
+                        message = "The submitted reading and uncertainty match the current evidence."
+                elif queue:
+                    message, status = "A reassessment is already pending. Resume it to continue.", 409
+                elif pending and request["revision"] != history["job"]["revision"]:
+                    message, status = "A newer correction is pending. Resume it to continue.", 409
+                elif pending:
+                    result = reassess(store, case)
+                    history = store.history(case)
+                    if result == "planner_error":
+                        message, status = "The reassessment did not complete. You can resume it.", 503
+                    elif result == "stale_snapshot":
+                        message, status = "The evidence changed during reassessment. Review the ledger.", 409
+        except UnknownCase:
+            self.send_json({"error": "Case not found"}, 404)
+            return
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, 400)
+            return
+        except (OSError, sqlite3.Error):
+            self.send_json({"error": "Decision history unavailable"}, 503)
+            return
+        pending_revision = history["job"]["revision"] if history["status"] == "pending_reassessment" else None
+        self.send_json(dict(updates=render_updates(history), links=record_links(history),
+                            pending_revision=pending_revision, message=message), status)
+
 
 def make_server(port, *, history_db=None):
     history_store = StructuralEvidenceStore(history_db) if history_db is not None else None
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.history_store = history_store
+    httpd.history_actions = Lock()
     return httpd
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default=8765, type=int)
-    parser.add_argument("--history-db", type=Path, help="enable read-only history from this existing SQLite store")
+    parser.add_argument("--history-db", type=Path, help="enable the ledger for this existing SQLite store")
     args = parser.parse_args()
     try:
         httpd = make_server(args.port, history_db=args.history_db)

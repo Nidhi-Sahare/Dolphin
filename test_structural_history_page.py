@@ -12,7 +12,7 @@ from structural_evidence_store import StructuralEvidenceStore
 from structural_transfer_demo import correct_displacement, reassess, register
 
 
-PATH = "/decision-history?case=bay-a"
+PATH = "/decision-history/viewer?case=bay-a"
 
 
 @contextmanager

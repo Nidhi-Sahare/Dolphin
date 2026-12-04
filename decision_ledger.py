@@ -1,0 +1,205 @@
+"""Present persisted decisions and corrections from the local history store."""
+from html import escape
+from math import isfinite
+
+
+BOUNDARIES = ("Synthetic measurements", "Illustrative geometry", "Fixed causal model", "Pilot evidence only")
+CONFLICTS = {"bench-vs-target": "Bench result and target measurement disagree",
+             "sensor-vs-structural": "Displacement reading and modeled structural response disagree",
+             "none": "No recorded conflict"}
+LEGACY_ACTIONS = {"structural_intervention": "Repair", "defer": "Defer", "sensor_correction": "Correct sensor"}
+VALUES = {"before_mm": ("Before-pilot displacement", " mm"), "after_mm": ("After-pilot displacement", " mm"),
+          "before_k": ("Before-pilot stiffness fraction", ""), "after_k": ("After-pilot stiffness fraction", ""),
+          "fraction": ("Pilot dose fraction", ""), "value": ("Reading", "")}
+UNCERTAINTIES = {"displacement_error": ("Displacement uncertainty per reading", " mm"),
+                 "stiffness_error": ("Stiffness uncertainty", ""), "error_bound": ("Bench uncertainty", ""),
+                 "sigma": ("Measurement uncertainty", "")}
+
+
+def _number(value):
+    return type(value) is int or (type(value) is float and isfinite(value))
+
+
+def _text(value):
+    return escape(str(value)) if value is not None else "Not recorded"
+
+
+def _measurement(value, unit="", *, uncertainty=False):
+    if _number(value):
+        return f"{'± ' if uncertainty else ''}{value}{unit}"
+    if value is None or value == "":
+        return "Not recorded"
+    return f"Invalid value <code>{_text(value)}</code>"
+
+
+def _pilot(trace):
+    return next((entry for entry in (trace or {}).get("evidence", [])
+                 if "after_mm" in entry.get("values", {}) or "before_mm" in entry.get("values", {})), {})
+
+
+def _evidence_details(trace):
+    entries = []
+    for row in trace.get("evidence", []):
+        fields = [(label, _measurement(row["values"][key], unit))
+                  for key, (label, unit) in VALUES.items() if key in row.get("values", {})]
+        fields.extend((label, _measurement(row["uncertainty"][key], unit, uncertainty=True))
+                      for key, (label, unit) in UNCERTAINTIES.items() if key in row.get("uncertainty", {}))
+        fields.append(("Capture timestamp (synthetic)", _text(row.get("timestamp"))))
+        entries.append(f"<div><h4>{_text(row.get('source'))}</h4>{_readings(fields)}</div>")
+    if not entries:
+        return ""
+    return f'<details class="ledger-evidence"><summary>Recorded evidence</summary>{"".join(entries)}</details>'
+
+
+def _readings(fields):
+    return '<dl class="ledger-readings">' + "".join(
+        f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in fields
+    ) + "</dl>"
+
+
+def _delta(previous, current):
+    def values(row):
+        return (row.get("values", {}).get("after_mm"), row.get("uncertainty", {}).get("displacement_error"),
+                row.get("source"), row.get("timestamp"))
+
+    labels = ("After-pilot displacement", "Uncertainty per reading", "Source", "Capture timestamp (synthetic)")
+    rows = []
+    for index, (label, old, new) in enumerate(zip(labels, values(previous), values(current))):
+        if index < 2:
+            old, new = (_measurement(value, " mm", uncertainty=index == 1) for value in (old, new))
+        else:
+            old, new = _text(old), _text(new)
+        rows.append(f'<tr><th scope="row">{label}</th><td>{old}</td><td>{new}</td></tr>')
+    return f"""<table class="ledger-delta">
+      <caption>Evidence delta</caption>
+      <thead><tr><th scope="col">Evidence</th><th scope="col">Before correction</th>
+        <th scope="col">After correction</th></tr></thead>
+      <tbody>{''.join(rows)}</tbody></table>"""
+
+
+def _decision(trace):
+    parent = trace.get("parent_decision_id")
+    heading = "Original decision" if parent is None else "Successor decision"
+    outcome = trace.get("outcome") or LEGACY_ACTIONS.get(trace.get("action"), "Outcome unavailable")
+    decision_id = _text(trace["decision_id"])
+    status = {"published": "Published", "final": "Final"}.get(trace.get("status"), "")
+    link = (f'<a class="ledger-parent" href="#decision-{_text(parent)}">Based on decision {_text(parent)}</a>'
+            if parent is not None else "")
+    conflict = CONFLICTS.get(trace.get("conflict"))
+    check = f'<p class="ledger-conflict">{conflict}</p>' if conflict and trace.get("conflict") != "none" else ""
+    pilot = _pilot(trace)
+    reading = _measurement(pilot.get("values", {}).get("after_mm"), " mm")
+    return f"""<article class="ledger-plate" id="decision-{decision_id}" tabindex="-1">
+      <header><h2>{heading}</h2><span>{status} · Decision {decision_id}</span></header>
+      <p class="ledger-outcome" data-outcome>{_text(outcome)}</p>
+      <p class="ledger-reason" data-reason>{_text(trace.get('reason'))}</p>
+      {check}{link}
+      {_readings([('After-pilot displacement', reading)])}
+      {_evidence_details(trace)}
+    </article>"""
+
+
+def _correction(trace, parent, waiting):
+    revision = _text(trace["revision"])
+    return f"""<article class="ledger-plate ledger-correction" id="correction-{revision}" tabindex="-1">
+      <header><h2>Correction</h2><span>Revision {revision}</span></header>
+      {f'<p class="ledger-reason">{_text(trace.get("reason"))}</p>' if waiting else ''}
+      {_delta(_pilot(parent), _pilot(trace))}
+    </article>"""
+
+
+def render_updates(history):
+    active = history.get("pending_decision")
+    traces = {entry["trace"]["decision_id"]: entry["trace"] for entry in history["decisions"]}
+    corrections = {trace["revision"]: trace for trace in history.get("pending_records", [])}
+    if active:
+        corrections[active["revision"]] = active
+    successors = {entry["revision"]: entry["trace"] for entry in history["decisions"]
+                  if entry["trace"].get("parent_decision_id") is not None}
+    updates = []
+    for revision in sorted(corrections.keys() | successors.keys()):
+        trace = corrections.get(revision) or dict(successors[revision], revision=revision)
+        waiting = bool(active and active["decision_id"] == trace["decision_id"])
+        updates.append(_correction(trace, traces.get(trace.get("parent_decision_id")), waiting))
+        if revision in successors:
+            updates.append(_decision(successors[revision]))
+    return "".join(updates)
+
+
+def render_ledger(history):
+    case = history["case"]
+    decisions = history["decisions"]
+    original = _decision(decisions[0]["trace"]) if decisions else "<p>No decision has been published yet.</p>"
+    latest_pilot = _pilot(decisions[-1]["trace"]) if decisions else {}
+    error = latest_pilot.get("uncertainty", {}).get("displacement_error")
+    waiting = history["status"] == "pending_reassessment"
+    last_error = history["job"]["last_error"]
+    button = "Resume reassessment" if waiting else "Reassess"
+    revision = history["job"]["revision"] if waiting else ""
+    controls = ""
+    if case["stage"] == "target" and (latest_pilot or waiting):
+        controls = f"""<aside class="ledger-controls" aria-labelledby="reassess-title">
+          <h2 id="reassess-title">Reassess the reading</h2>
+          <p>Enter a corrected after-pilot displacement and its uncertainty.</p>
+          <form data-reassessment data-case="{_text(case['name'])}" data-revision="{revision}">
+            <fieldset data-correction-fields{' hidden disabled' if waiting else ''}>
+              <label for="after-mm">Corrected reading <span>mm</span></label>
+              <input id="after-mm" name="after_mm" type="text" inputmode="decimal" autocomplete="off">
+              <label for="uncertainty">Uncertainty per reading <span>mm</span></label>
+              <input id="uncertainty" name="uncertainty" type="text" inputmode="decimal" autocomplete="off"
+                     value="{error if _number(error) else ''}">
+            </fieldset>
+            <button type="submit">{button}</button>
+          </form>
+          <p class="ledger-live" role="status" data-operation>{'Reassessment pending.' if waiting else ''}
+            {' The last attempt did not complete.' if last_error else ''}</p>
+        </aside>"""
+    origin_link = (f'<a href="#decision-{_text(decisions[0]["trace"]["decision_id"])}">Original decision</a>'
+                   if decisions else "")
+    boundary = "".join(f"<li>{item}</li>" for item in BOUNDARIES)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decision ledger · SwarmMind</title>
+  <link rel="stylesheet" href="/decision-ledger.css">
+  <script type="module" src="/decision-ledger.js"></script>
+</head>
+<body class="decision-ledger">
+  <header class="ledger-top"><div class="ledger-wrap">
+    <a class="ledger-brand" href="/">SwarmMind</a>
+    <nav aria-label="Main navigation"><a href="/transfer">Transfer investigation</a>
+      <a href="/decision-history/open">Open case</a></nav>
+  </div></header>
+  <aside class="ledger-boundary" aria-label="Claim boundaries"><ul class="ledger-wrap">{boundary}</ul></aside>
+  <main class="ledger-wrap">
+    <header class="ledger-intro"><h1>Decision ledger</h1><p>Case <code>{_text(case['name'])}</code></p></header>
+    <div class="ledger-desk">
+      {controls}
+      <section class="ledger-timeline" aria-label="Recorded decisions and corrections">
+        <nav class="ledger-index" aria-label="Select a record">{origin_link}
+          <span data-ledger-links>{record_links(history)}</span></nav>
+        {original}
+        <div data-ledger-updates>{render_updates(history)}</div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>"""
+
+
+def record_links(history):
+    active = history.get("pending_decision")
+    correction_revisions = {trace["revision"] for trace in history.get("pending_records", [])}
+    if active:
+        correction_revisions.add(active["revision"])
+    decisions = {entry["revision"]: entry["trace"]["decision_id"] for entry in history["decisions"]
+                 if entry["trace"].get("parent_decision_id") is not None}
+    links = []
+    for revision in sorted(correction_revisions | decisions.keys()):
+        links.append(f'<a href="#correction-{_text(revision)}">Correction {_text(revision)}</a>')
+        if revision in decisions:
+            decision_id = _text(decisions[revision])
+            links.append(f'<a href="#decision-{decision_id}">Decision {decision_id}</a>')
+    return "".join(links)

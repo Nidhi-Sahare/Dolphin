@@ -13,6 +13,21 @@ OPENBLAS_NUM_THREADS=1 python causaltwin_server.py
 
 Supply `--port` for a different port. The server binds to loopback. Four public scenarios load through the API. Unchecking a channel marks it unreliable for the new calculation. The interpretation, model preferences, probabilities, tables and replay all use server results. Download Trace saves the input controls, evidence ledger, posterior updates, per-model constraints, uncertainty and chosen action. Submit the saved `inputs` object to `POST /api/decision` to replay the same calculation. No synthetic agent traffic is displayed.
 
+## Decision ledger on Windows
+
+From the repository root, use the configured Python environment with NumPy installed. For a fresh run in PowerShell:
+
+```powershell
+$demoPython = (Get-Command python).Source
+$ledgerDb = Join-Path $env:TEMP ('swarmmind-ledger-' + [guid]::NewGuid() + '.sqlite')
+& $demoPython structural_transfer_demo.py --db $ledgerDb add bay-a --scope demo --stage target
+& $demoPython causaltwin_server.py --history-db $ledgerDb
+```
+
+Open `http://127.0.0.1:8765/decision-history?case=bay-a` in Edge. The ledger displays the original decision and any recorded corrections and successors. Enter a corrected after-pilot reading and uncertainty, then choose **Reassess**. The pending correction is stored before the worker evaluates it. Record links move within the page. `/decision-history/viewer?case=bay-a` opens the previous read-only study-bay view.
+
+The ledger uses local HTML, CSS and JavaScript and runs with WebGL disabled. To run `decision_ledger_smoke.cjs`, use a local Playwright installation and set `CAUSALTWIN_CHROMIUM` to the Edge executable. Register `bay-defer`, `bay-unchanged`, `bay-invalid` and `bay-missing` in separate scopes in a fresh database before starting the server. Set `CAUSALTWIN_NO_WEBGL=1` to run the check with WebGL disabled.
+
 ## Transfer decision replay
 
 Open `http://127.0.0.1:8765/transfer` or select **Transfer decision replay** in the original page header.
