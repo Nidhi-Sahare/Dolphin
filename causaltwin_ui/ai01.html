@@ -10,7 +10,12 @@
   <script type="module" src="/investigate.js"></script>
 </head>
 <body class="structural-matte">
-  <header class="masthead"><strong>Dolphin</strong><span>Causal decision support for bridges</span></header>
+  <header class="masthead">
+    <strong>Dolphin</strong><span>Causal decision support for bridges</span>
+    <label class="investigation-picker">Investigation
+      <select id="investigation"><option value="repair">Repair reconsidered</option><!-- sensor-case --></select>
+    </label>
+  </header>
   <main>
     <p id="load-status" role="status">Opening investigation…</p>
     <div id="workspace" hidden>
@@ -31,7 +36,7 @@
         </section>
         <section class="evidence-panel" aria-labelledby="dose-title">
           <h2 id="dose-title">Tested repair doses</h2>
-          <p class="axis-title">Modeled independent displacement (mm)</p>
+          <p class="axis-title" id="dose-quantity">Modeled independent displacement (mm)</p>
           <div id="dose-chart"></div>
         </section>
       </div>

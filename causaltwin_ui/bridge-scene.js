@@ -488,6 +488,9 @@ function mount(root) {
   function focusStudyBay() {
     select(components.get("bay"));
   }
+  function clearSelection() {
+    select(null);
+  }
   marker.addEventListener("click", focusStudyBay);
   root.querySelector("[data-close]").addEventListener("click",closeInspector);
   root.addEventListener("keydown", (event) => {
@@ -502,7 +505,7 @@ function mount(root) {
   goal = view.slice();
   if (!draw) {
     placeholder.hidden = false;
-    return {updateBay, focusStudyBay};
+    return {updateBay, focusStudyBay, clearSelection};
   }
 
   canvas.addEventListener("webglcontextlost", (event) => {
@@ -622,7 +625,7 @@ function mount(root) {
     invalidate();
   }).observe(canvas);
   invalidate();
-  return {updateBay, focusStudyBay};
+  return {updateBay, focusStudyBay, clearSelection};
 }
 
 export function bayReadings(rows) {
@@ -673,3 +676,4 @@ const studioRoot = document.querySelector("[data-bridge]");
 const studio = studioRoot ? mount(studioRoot) : null;
 export const updateBay = (nodes, asset) => studio?.updateBay(nodes, asset);
 export const focusStudyBay = () => studio?.focusStudyBay();
+export const clearSelection = () => studio?.clearSelection();

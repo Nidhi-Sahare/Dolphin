@@ -1,6 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const repair = "structural_intervention";
-const actionNames = { [repair]: "Repair", sensor_correction: "Correct sensor", defer: "Defer" };
+const sensor = "sensor_correction";
+const actionNames = { [repair]: "Repair", [sensor]: "Correct sensor", defer: "Defer" };
+const doseCharts = {
+  [repair]: { title: "Tested repair doses", quantity: "Modeled independent displacement (mm)",
+    bounds: "reference_mm", target: "reference_target_mm" },
+  [sensor]: { title: "Tested sensor correction doses", quantity: "Modeled sensor discrepancy (primary minus reference, mm)",
+    bounds: "discrepancy_mm", target: "absolute_discrepancy_target_mm" },
+};
 const stateNames = { unresolved: "Unresolved", supported: "Supported", withdrawn: "Withdrawn", no_support: "No support" };
 const fixed = (n, digits = 3) => Number.isFinite(n) ? n.toFixed(digits) : "Unavailable";
 const interval = (bounds) => bounds ? fixed(bounds.low) + " to " + fixed(bounds.high) + " mm" : "Unavailable";
@@ -76,14 +83,20 @@ function comparisonTable(options) {
   return table;
 }
 
-function repairOptions(decision) {
-  return decision.alternatives.filter((option) => option.action === repair);
+function doseOptions(decision, action) {
+  return decision.alternatives.filter((option) => option.action === action);
 }
 
-function chartScale(decisions) {
+function chartTargets(decision, action) {
+  const target = decision.protocol?.[doseCharts[action].target];
+  if (!Number.isFinite(target)) return [];
+  return action === sensor ? [-target, target] : [target];
+}
+
+function chartScale(decisions, action) {
   const values = decisions.flatMap(({ decision }) => [
-    decision.protocol?.reference_target_mm,
-    ...repairOptions(decision).flatMap(({ reference_mm: bounds }) => [bounds?.low, bounds?.high]),
+    ...chartTargets(decision, action),
+    ...doseOptions(decision, action).flatMap(({ [doseCharts[action].bounds]: bounds }) => [bounds?.low, bounds?.high]),
   ]).filter(Number.isFinite);
   if (!values.length) return null;
   const low = Math.floor((Math.min(...values) - .01) * 20) / 20;
@@ -91,22 +104,32 @@ function chartScale(decisions) {
   return { low, high, position: (value) => 100 * (value - low) / (high - low) + "%" };
 }
 
-function renderDoseChart(decision, scale) {
-  const threshold = decision.protocol?.reference_target_mm;
-  const choices = decision.protocol?.doses?.[repair] ?? [];
-  const options = repairOptions(decision);
+function renderDoseChart(decision, scale, action) {
+  const metric = doseCharts[action];
+  const thresholds = chartTargets(decision, action);
+  const choices = decision.protocol?.doses?.[action] ?? [];
+  const options = doseOptions(decision, action);
+  $("dose-title").textContent = metric.title;
+  $("dose-quantity").textContent = metric.quantity;
   const chart = $("dose-chart");
   chart.replaceChildren();
   if (!choices.length) {
     chart.append(node("p", "Tested doses unavailable"));
     return;
   }
-  if (scale && Number.isFinite(threshold)) {
+  if (scale && thresholds.length) {
     const guide = node("div", null, "target-guide");
-    const target = node("div", null, "target-line");
-    target.style.left = scale.position(threshold);
-    target.append(node("span", "Target " + fixed(threshold) + " mm"));
-    guide.append(target);
+    for (const threshold of thresholds) {
+      const target = node("div", null, "target-line");
+      target.style.left = scale.position(threshold);
+      const label = action === sensor
+        ? (threshold < 0 ? "−" : "+") + fixed(Math.abs(threshold)) + " mm"
+        : "Target " + fixed(threshold) + " mm";
+      const text = node("span", label);
+      if (action === sensor) text.prepend(node("span", "Target ", "sr"));
+      target.append(text);
+      guide.append(target);
+    }
     chart.append(guide);
   } else {
     chart.append(node("p", "Target unavailable", "target-unavailable"));
@@ -114,7 +137,7 @@ function renderDoseChart(decision, scale) {
   chart.append(node("span", "Upper bound", "upper-heading"));
   for (const dose of choices) {
     const option = options.find((candidate) => candidate.dose === dose);
-    const bounds = option?.reference_mm;
+    const bounds = option?.[metric.bounds];
     const row = node("div", null, "dose-row");
     row.dataset.dose = dose;
     const track = node("div", null, "dose-track");
@@ -126,8 +149,9 @@ function renderDoseChart(decision, scale) {
       mark.setAttribute("aria-hidden", "true");
       mark.title = interval(bounds);
       track.append(mark);
-      const status = option.qualifies ? "Qualifies" :
-        option.reason === "Reference displacement upper bound exceeds the target" ? "Misses target" : "Does not qualify";
+      const missed = action === sensor ? "Worst-case channel discrepancy exceeds the target"
+        : "Reference displacement upper bound exceeds the target";
+      const status = option.qualifies ? "Qualifies" : option.reason === missed ? "Misses target" : "Does not qualify";
       const upper = node("strong", fixed(bounds.high) + " mm");
       upper.prepend(node("span", "Modeled interval " + interval(bounds) + ". Upper bound ", "sr"));
       summary.append(upper, node("span", status));
@@ -175,10 +199,9 @@ function renderGraph(graph, inspect) {
   $("causal-graph").replaceChildren(...(groups.length ? groups : [node("p", "Recorded links unavailable")]));
 }
 
-async function start() {
-  const response = await fetch("/api/investigate/replay");
-  if (!response.ok) throw new Error("Replay history is unavailable.");
-  const records = await response.json();
+let bridge;
+
+function mountCase(records, caseId, caseLabel) {
   const decisions = records.filter((record) => record.decision);
   if (!decisions.length) throw new Error("No saved decisions are available in this history.");
 
@@ -186,17 +209,17 @@ async function start() {
   const events = new Map(records.flatMap((record) => record.inputs.interventions.map((row) => [row.id, row])));
   const first = decisions[0];
   const latest = decisions.at(-1);
-  const repairRecord = decisions.find(({ decision }) => decision.selection?.action === repair);
+  const matched = decisions.find(({ decision }) => decision.selection?.qualifies && doseCharts[decision.selection.action]);
   const replayStops = [
     [first, "Initial evidence"],
-    [repairRecord, "Matched trials"],
+    [matched, "Matched trials"],
     [latest, "Later evidence"],
   ].filter(([record], index, stops) => record && stops.findIndex(([item]) => item === record) === index);
   const stopLabels = new Map(replayStops);
-  const scale = chartScale(decisions);
+  const caseAction = matched?.decision.selection.action ?? repair;
+  const scales = new Map();
   const receipt = $("receipt");
   let selected, openRecheck;
-  let bridge;
 
   function currentRecheck() {
     return records.flatMap((record) => (record.rechecks ?? [])
@@ -210,11 +233,10 @@ async function start() {
     const historical = record !== latest;
     $("decision-context").textContent = historical
       ? "Recorded decision · Latest decision: " + latest.decision.outcome : "Latest decision";
-    const repairDose = decision.selection?.action === repair && decision.selection.qualifies
-      ? decision.selection.dose : null;
-    $("outcome").textContent = repairDose === null ? decision.outcome : decision.outcome + " · dose " + fixed(repairDose, 2);
-    $("reason").textContent = repairDose === null ? decision.reason
-      : "This was the smallest tested repair dose that met both modeled targets.";
+    const intervention = decision.selection?.qualifies && doseCharts[decision.selection.action] ? decision.selection : null;
+    $("outcome").textContent = intervention ? decision.outcome + " · dose " + fixed(intervention.dose, 2) : decision.outcome;
+    const doseName = intervention?.action === repair ? "repair" : "sensor correction";
+    $("reason").textContent = intervention ? "This was the smallest tested " + doseName + " dose that met both modeled targets." : decision.reason;
     const index = replayStops.findIndex(([item]) => item === selected);
     $("advance").disabled = index === replayStops.length - 1;
     $("advance").textContent = $("advance").disabled ? "Latest evidence reached" : "Advance evidence →";
@@ -222,7 +244,9 @@ async function start() {
       if (i === index) stop.setAttribute("aria-current", "step");
       else stop.removeAttribute("aria-current");
     }
-    renderDoseChart(decision, scale);
+    const action = intervention?.action ?? caseAction;
+    if (!scales.has(action)) scales.set(action, chartScale(decisions, action));
+    renderDoseChart(decision, scales.get(action), action);
     renderGraph(graph, inspectEdge);
     showBay();
   }
@@ -261,8 +285,10 @@ async function start() {
     original.replaceChildren(
       node("p", (historical ? "Recorded decision" : "Latest decision") + " · " + stopLabels.get(selected), "eyebrow"),
       node("h2", decision.outcome + (active ? " · dose " + fixed(selection.dose, 2) : "")),
+      node("p", caseLabel),
       ...(superseded ? [node("p", "Recommended at the time · Superseded by later evidence")] : []),
       ...(active ? labeledLines([["Modeled reference upper bound", upperBound(selection)]]) : []),
+      ...(selection?.action === sensor ? labeledLines([["Modeled sensor discrepancy", interval(selection.discrepancy_mm)]]) : []),
       node("h3", "Recorded reason"), node("p", decision.reason),
       disclosure("Modeled results at tested doses", comparisonTable(decision.alternatives)),
       disclosure("Evidence references and readings",
@@ -345,6 +371,7 @@ async function start() {
       ...(openRecheck?.check.revisions.flatMap((revision) => revision.evidence) ?? [])]);
     const blob = new Blob([JSON.stringify({
       title: "Dolphin · Decision receipt",
+      investigation: caseId,
       original: selected,
       recorded_recheck: openRecheck?.check ?? null,
       later_planner_decision: openRecheck?.later ?? null,
@@ -354,41 +381,73 @@ async function start() {
     const url = URL.createObjectURL(blob);
     const link = node("a");
     link.href = url;
-    link.download = "dolphin-decision-receipt-" + selected.batch_id + ".json";
+    link.download = "dolphin-decision-receipt-" + caseId + "-" + selected.batch_id + ".json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   $("stops").replaceChildren(...replayStops.map(([record, label]) => button(label, () => select(record))));
-  $("advance").addEventListener("click", () => {
+  $("advance").onclick = () => {
     const next = replayStops[replayStops.findIndex(([record]) => record === selected) + 1];
     if (next) select(next[0]);
-  });
-  $("receipt-open").addEventListener("click", showReceipt);
-  $("recheck-open").addEventListener("click", showRecheck);
-  $("receipt-export").addEventListener("click", exportReceipt);
-  select(first);
-  $("workspace").inert = true;
-  $("workspace").hidden = false;
-  $("load-status").hidden = true;
-
-  // All assets are requested during startup. Replay controls operate on the loaded snapshots.
-  try {
-    bridge = await import("/bridge-scene.js");
-    showBay();
-    $("inspect-bay").addEventListener("click", bridge.focusStudyBay);
-  } catch {
-    document.querySelector(".drawing-fallback").hidden = false;
-    $("inspect-bay").addEventListener("click", () => {
+  };
+  $("receipt-open").onclick = showReceipt;
+  $("recheck-open").onclick = showRecheck;
+  $("receipt-export").onclick = exportReceipt;
+  $("inspect-bay").onclick = () => {
+    if (bridge) bridge.focusStudyBay();
+    else {
       const inspector = document.querySelector(".inspector");
       inspector.hidden = false;
       $("component-title").textContent = "Study bay";
       showBay();
       inspector.querySelector("[data-close]").onclick = () => { inspector.hidden = true; };
-    });
-  } finally {
+    }
+  };
+  select(first);
+  return showBay;
+}
+
+const picker = $("investigation");
+let rendererReady = false;
+
+async function loadCase() {
+  const caseId = picker.value;
+  picker.disabled = true;
+  $("workspace").hidden = true;
+  $("workspace").inert = true;
+  $("load-status").textContent = "Opening investigation…";
+  $("load-status").hidden = false;
+  for (const dialog of [$("receipt"), $("link-evidence")]) dialog.close();
+  for (const id of ["original-receipt", "recheck", "recheck-conclusion", "link-detail", "causal-graph"]) {
+    $(id).replaceChildren();
+  }
+  bridge?.clearSelection();
+  bridge?.updateBay([], "Study bay");
+  document.querySelector(".inspector").hidden = true;
+  document.querySelector("[data-inspector-content]").replaceChildren();
+  try {
+    const response = await fetch("/api/investigate/replay?case=" + encodeURIComponent(caseId));
+    if (!response.ok) throw new Error("Replay history is unavailable.");
+    const updateBay = mountCase(await response.json(), caseId, picker.selectedOptions[0].textContent);
+    $("workspace").hidden = false;
+    if (!rendererReady) {
+      try {
+        bridge = await import("/bridge-scene.js");
+        updateBay();
+      } catch {
+        document.querySelector(".drawing-fallback").hidden = false;
+      }
+      rendererReady = true;
+    }
     $("workspace").inert = false;
+    $("load-status").hidden = true;
+  } catch (error) {
+    $("load-status").textContent = error.message;
+  } finally {
+    picker.disabled = false;
   }
 }
 
-start().catch((error) => { $("load-status").textContent = error.message; });
+picker.addEventListener("change", loadCase);
+loadCase();

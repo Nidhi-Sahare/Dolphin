@@ -9,11 +9,13 @@ From the repository root in PowerShell, use the configured Python environment wi
 ~~~powershell
 $demoPython = (Get-Command python).Source
 $investigationDb = Join-Path $env:TEMP ("dolphin-" + [guid]::NewGuid() + ".sqlite")
+$sensorDb = Join-Path $env:TEMP ("dolphin-sensor-" + [guid]::NewGuid() + ".sqlite")
 & $demoPython ai01_replay.py replay ai01_held_out.jsonl --db $investigationDb
-& $demoPython causaltwin_server.py --investigation-db $investigationDb
+& $demoPython ai01_replay.py replay ai01_sensor_case.jsonl --db $sensorDb
+& $demoPython causaltwin_server.py --investigation-db $investigationDb --sensor-investigation-db $sensorDb
 ~~~
 
-Open **http://127.0.0.1:8765/investigate** in Edge. Advance from **Initial evidence** through **Matched trials** to **Later evidence**. Select an arrow to inspect its recorded evidence or open the **Decision receipt** to review the selected decision. The Matched trials receipt includes the later recheck.
+Open **http://127.0.0.1:8765/investigate** in Edge. In **Repair reconsidered**, advance from **Initial evidence** through **Matched trials** to **Later evidence**. The Matched trials receipt includes the later recheck. Use the **Investigation** picker to open **Sensor correction**, whose chart shows modeled sensor discrepancy and its own target bounds. In either case, select an arrow to inspect its recorded evidence or open the **Decision receipt** to review the selected decision.
 
 ## Open the structural investigation
 

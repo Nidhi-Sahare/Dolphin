@@ -94,18 +94,31 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         replay_db = getattr(self.server, "ai01_db", None)
+        path, _, query = self.path.partition("?")
         if self.path == "/ai01" and replay_db is not None:
             self.send_response(308)
             self.send_header("Location", "/investigate")
             self.send_header("Content-Length", "0")
             self.end_headers()
         elif self.path == "/investigate" and replay_db is not None:
-            self.send_bytes((ASSETS / "ai01.html").read_bytes(), "text/html")
-        elif self.path == "/api/investigate/replay" and replay_db is not None:
+            page = (ASSETS / "ai01.html").read_bytes()
+            if self.server.sensor_db is not None:
+                page = page.replace(b"<!-- sensor-case -->", b'<option value="sensor">Sensor correction</option>')
+            self.send_bytes(page, "text/html")
+        elif path == "/api/investigate/replay" and replay_db is not None:
             from ai01_replay import history
 
             try:
-                records = history(replay_db)
+                parameters = parse_qs(query, keep_blank_values=True, max_num_fields=1)
+                case_ids = parameters.get("case", ["repair"])
+            except ValueError:
+                parameters, case_ids = {}, []
+            databases = {"repair": replay_db, "sensor": self.server.sensor_db}
+            if set(parameters) - {"case"} or len(case_ids) != 1 or databases.get(case_ids[0]) is None:
+                self.send_json({"error": "Investigation not found."}, 404)
+                return
+            try:
+                records = history(databases[case_ids[0]])
             except (OSError, sqlite3.Error, ValueError):
                 self.send_json({"error": "The recorded investigation could not be opened."}, 503)
             else:
@@ -236,11 +249,12 @@ class Handler(BaseHTTPRequestHandler):
                             pending_revision=pending_revision, message=message), status)
 
 
-def make_server(port, *, history_db=None, ai01_db=None):
+def make_server(port, *, history_db=None, ai01_db=None, sensor_db=None):
     history_store = StructuralEvidenceStore(history_db) if history_db is not None else None
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     httpd.history_store = history_store
     httpd.ai01_db = ai01_db
+    httpd.sensor_db = sensor_db
     httpd.history_actions = Lock()
     return httpd
 
@@ -251,9 +265,14 @@ def main():
     parser.add_argument("--history-db", type=Path, help="enable the ledger for this existing SQLite store")
     parser.add_argument("--investigation-db", "--ai01-db", type=Path,
                         help="enable Dolphin's investigation using this existing replay database")
+    parser.add_argument("--sensor-investigation-db", type=Path,
+                        help="enable the bundled sensor correction case using its replay database")
     args = parser.parse_args()
+    if args.sensor_investigation_db is not None and args.investigation_db is None:
+        parser.error("--sensor-investigation-db requires --investigation-db")
     try:
-        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.investigation_db)
+        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.investigation_db,
+                            sensor_db=args.sensor_investigation_db)
     except (OSError, sqlite3.Error, ValueError) as exc:
         parser.error(str(exc))
     with httpd:

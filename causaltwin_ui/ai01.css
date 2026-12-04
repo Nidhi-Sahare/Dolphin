@@ -27,6 +27,8 @@ h3 { font-size: 1rem; }
 .masthead, main { padding-inline: clamp(1rem, 4vw, 4.7rem); }
 .masthead { display: flex; gap: 1.2rem; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); color: var(--muted); }
 .masthead strong { color: #eef4fc; }
+.investigation-picker { display: flex; align-items: center; gap: .45rem; margin-left: auto; }
+.investigation-picker select { padding: .25rem .4rem; }
 main { padding-top: .85rem; }
 .decision, .decision-actions, .bridge-tools, .receipt-header, .receipt-tools, .inspector header { display: flex; align-items: center; gap: .65rem; }
 .decision, .receipt-header, .inspector header { justify-content: space-between; }
@@ -64,7 +66,7 @@ main { padding-top: .85rem; }
 .upper-heading { position: absolute; top: 2px; right: 0; width: var(--value-gutter); color: var(--muted); }
 .target-guide { position: absolute; inset: 1.45rem var(--value-gutter) 1.05rem var(--dose-gutter); pointer-events: none; z-index: 1; }
 .target-line { position: absolute; height: 100%; border-left: 1px solid var(--accent); }
-.target-line span { position: absolute; top: -1.3rem; transform: translateX(-50%); font-size: .75rem; color: var(--accent); white-space: nowrap; }
+.target-line > span { position: absolute; top: -1.3rem; transform: translateX(-50%); font-size: .75rem; color: var(--accent); white-space: nowrap; }
 .target-unavailable { color: var(--muted); font-size: .8rem; }
 .dose-axis { margin-inline: var(--dose-gutter) var(--value-gutter); display: flex; justify-content: space-between; border-top: 1px solid #60788c; font-size: .72rem; color: var(--muted); }
 [data-bridge] { position: relative; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
@@ -114,6 +116,8 @@ dialog::backdrop { background: #060b14c9; }
   .decision { align-items: start; flex-direction: column; }
   body { padding-bottom: 0; }
   .claim { position: static; margin-top: 1rem; }
+  .masthead { flex-wrap: wrap; padding-block: .55rem; }
+  .investigation-picker { margin-left: 0; }
 }
 @media (max-width: 420px) {
   .masthead { gap: .65rem; }

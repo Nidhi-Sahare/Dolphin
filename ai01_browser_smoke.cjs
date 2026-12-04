@@ -28,6 +28,7 @@ async function walkthrough() {
     page.on("request", (request) => requests.push(request.url()));
     page.on("pageerror", (error) => errors.push(error.message));
     const get = (id) => page.locator("#" + id);
+    const replayUrl = (caseId) => "/api/investigate/replay?case=" + caseId;
     const repairEdge = page.locator('.graph-edge[data-action="structural_intervention"][data-dose="0.5"]');
     const smallDose = page.locator('.dose-row[data-dose="0.25"]');
     const largeDose = page.locator('.dose-row[data-dose="0.5"]');
@@ -47,7 +48,7 @@ async function walkthrough() {
       assert.match(await repairEdge.textContent(), link);
       assert.equal(await page.locator(".graph-edge").count(), 4);
       const claim = await page.locator(".claim").boundingBox();
-      for (const id of ["outcome", "advance", "stops", "causal-graph", "dose-chart"]) {
+      for (const id of ["investigation", "outcome", "advance", "stops", "causal-graph", "dose-chart"]) {
         const box = await get(id).boundingBox();
         assert(box.y >= 0 && box.y + box.height < claim.y, id + " must be onscreen above the claim strip");
       }
@@ -59,12 +60,12 @@ async function walkthrough() {
     };
     const go = async () => {
       const initialRequests = requests.length;
-      const historyResponse = page.waitForResponse((response) => response.url().endsWith("/api/investigate/replay"));
+      const historyResponse = page.waitForResponse((response) => response.url().endsWith(replayUrl("repair")));
       assert((await page.goto(base + "/investigate")).ok());
       await page.locator(`[data-bridge][data-renderer="${webgl ? "webgl" : "canvas"}"]`).waitFor();
       await page.locator("#workspace:not([inert])").waitFor();
       await page.waitForLoadState("networkidle");
-      assert.equal(requests.slice(initialRequests).filter((url) => url.endsWith("/api/investigate/replay")).length, 1);
+      assert.equal(requests.slice(initialRequests).filter((url) => url.endsWith(replayUrl("repair"))).length, 1);
       assert(requests.slice(initialRequests).every((url) => !url.includes("/ai01")));
       return { requests: requests.length, records: await (await historyResponse).json() };
     };
@@ -162,11 +163,14 @@ async function walkthrough() {
     assert.match(await recheck.innerText(), /batch-52[\s\S]*Supported → Withdrawn[\s\S]*intervention-50/);
     await recheck.getByText("Fixed conditions and rules", { exact: true }).press("Enter");
     assert.match(await recheck.innerText(), /anchor[\s\S]*0\.800 mm/);
-    const downloadStarted = page.waitForEvent("download");
-    await get("receipt-export").click();
-    const download = await downloadStarted;
-    const exported = JSON.parse(await fs.readFile(await download.path(), "utf8"));
-    assert.match(download.suggestedFilename(), /^dolphin-decision-receipt-/);
+    const exportReceipt = async (caseId) => {
+      const downloadStarted = page.waitForEvent("download");
+      await get("receipt-export").click();
+      const download = await downloadStarted;
+      assert(download.suggestedFilename().startsWith("dolphin-decision-receipt-" + caseId + "-"));
+      return JSON.parse(await fs.readFile(await download.path(), "utf8"));
+    };
+    const exported = await exportReceipt("repair");
     assert.equal(exported.title, "Dolphin · Decision receipt");
     assert.equal(exported.original.decision.graph_version, 4);
     assert.equal(exported.recorded_recheck.later_graph_version, 5);
@@ -213,8 +217,68 @@ async function walkthrough() {
       await page.keyboard.press("Escape");
     }
     assert.equal(requests.length - afterReload.requests, 0, JSON.stringify(requests.slice(afterReload.requests)));
+
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const switchTo = async (caseId) => {
+      const beforeSwitch = requests.length;
+      const loaded = page.waitForResponse((response) => response.url().endsWith(replayUrl(caseId)));
+      await get("investigation").selectOption(caseId);
+      const response = await loaded;
+      assert(response.ok());
+      await page.locator("#workspace:not([inert])").waitFor();
+      await page.locator("#investigation:enabled").waitFor();
+      assert.deepEqual(requests.slice(beforeSwitch), [base + replayUrl(caseId)]);
+      assert.equal(await page.locator("dialog[open]").count(), 0);
+      assert.equal(await page.locator(".inspector").isVisible(), false);
+      assert.equal(await page.locator("[data-bay-marker]").getAttribute("aria-pressed"), "false");
+      assert.equal(await receipt.textContent(), "");
+      assert.equal(await get("link-detail").textContent(), "");
+      return { requests: requests.length, records: await response.json() };
+    };
+
+    await get("inspect-bay").press("Enter");
+    assert.match(await page.locator("[data-inspector-content]").innerText(), /0\.928 ± 0\.001 mm/);
+    const sensorLoaded = await switchTo("sensor");
+    await verifyState("Cannot assess", /Unresolved$/);
+    await get("advance").press("Enter");
+    await verifyState("Correct sensor · dose 1.00", /Unresolved$/);
+    assert.match(await get("dose-quantity").innerText(), /sensor discrepancy.*mm/);
+    assert.deepEqual(await page.locator(".target-line").allTextContents(), ["Target −0.040 mm", "Target +0.040 mm"]);
+    assert.match(await page.locator('.dose-row[data-dose="0.5"]').innerText(), /0\.105 mm\s+Misses target/);
+    const selectedDose = page.locator('.dose-row[data-dose="1"]');
+    assert.match(await selectedDose.innerText(), /0\.015 mm\s+Qualifies/);
+    assert.equal(await selectedDose.locator(".dose-interval").getAttribute("title"), "-0.005 to 0.015 mm");
+    const sensorEdge = page.locator('.graph-edge[data-action="sensor_correction"][data-dose="1"]');
+    assert.match(await sensorEdge.innerText(), /Supported/);
+    await screenshot("edge-sensor-correction.png");
+    await sensorEdge.press("Enter");
+    assert.match(await get("link-detail").innerText(), /primary minus independent displacement[\s\S]*intervention-20/);
+    await page.keyboard.press("Escape");
+    await get("inspect-bay").press("Enter");
+    assert.match(await page.locator("[data-inspector-content]").innerText(), /0\.706 ± 0\.001 mm/);
+    await page.getByRole("button", { name: "Close component inspector" }).click();
+    await get("receipt-open").press("Enter");
+    assert.match(await receipt.innerText(), /Sensor correction[\s\S]*Modeled sensor discrepancy · -0\.005 to 0\.015 mm/);
+    assert.equal(await get("recheck-open").isVisible(), false);
+    const sensorExport = await exportReceipt("sensor");
+    assert.equal(sensorExport.investigation, "sensor");
+    assert.deepEqual(sensorExport.original, sensorLoaded.records.find(({ decision }) => decision?.outcome === "Correct sensor"));
+    assert.equal(sensorExport.recorded_recheck, null);
+    await page.keyboard.press("Escape");
+    await get("advance").press("Enter");
+    await verifyState("Correct sensor · dose 1.00", /No support$/);
+    assert.equal(requests.length, sensorLoaded.requests);
+
+    const repairLoaded = await switchTo("repair");
+    await verifyState("Cannot assess", /Unresolved$/);
+    await repairStop.press("Enter");
+    await get("receipt-open").press("Enter");
+    assert.equal(await receipt.innerText(), before);
+    await get("recheck-open").press("Enter");
+    assert.deepEqual(await exportReceipt("repair"), exported);
+    assert.equal(requests.length, repairLoaded.requests);
     assert.deepEqual(errors, []);
-    console.log(graphics + ": walkthrough, receipt export/reload, 0 interaction requests");
+    console.log(graphics + ": both investigations, receipt export/reload, 0 requests between case loads");
   } finally {
     await browser.close();
   }

@@ -36,9 +36,11 @@ def audit(output):
     root = Path(__file__).resolve().parent
     for index, graphics in enumerate(("webgl", "webgl", "webgl", "canvas", "failure"), 1):
         database = output / f"replay-{index}.sqlite"
+        sensor = output / f"sensor-{index}.sqlite"
         with redirect_stdout(io.StringIO()):
             ai01_replay.main(["replay", str(root / "ai01_held_out.jsonl"), "--db", str(database)])
-        digest = sha256(database.read_bytes()).digest()
+            ai01_replay.main(["replay", str(root / "ai01_sensor_case.jsonl"), "--db", str(sensor)])
+        digests = [sha256(path.read_bytes()).digest() for path in (database, sensor)]
         connections, statements = [], []
         connect = sqlite3.connect
 
@@ -48,7 +50,7 @@ def audit(output):
             db.set_trace_callback(statements.append)
             return db
 
-        with causaltwin_server.make_server(0, ai01_db=database) as server:
+        with causaltwin_server.make_server(0, ai01_db=database, sensor_db=sensor) as server:
             thread = Thread(target=server.serve_forever, daemon=True)
             thread.start()
             base = f"http://127.0.0.1:{server.server_port}"
@@ -71,10 +73,11 @@ def audit(output):
                         assert response.url == base + "/investigate"
                         assert b"Dolphin" in response.read()
                     assert recommend.call_count == recheck.call_count == evaluate.call_count == legacy.call_count == 0
-                assert connections == [database.as_uri() + "?mode=ro"] * 2
-                assert len(statements) == 4 and all(s.startswith(("PRAGMA application_id", "SELECT ")) for s in statements)
-                assert sha256(database.read_bytes()).digest() == digest
-                print(f"Run {index}: 2 read-only loads, 0 planner/dose calls, 0 writes, SQLite bytes unchanged", flush=True)
+                assert connections == [path.as_uri() + "?mode=ro" for path in (database, database, sensor, database)]
+                assert len(statements) == 8 and all(s.startswith(("PRAGMA application_id", "SELECT ")) for s in statements)
+                assert [sha256(path.read_bytes()).digest() for path in (database, sensor)] == digests
+                print(f"Run {index}: 4 read-only loads across both cases, 0 planner/dose calls, 0 writes, SQLite bytes unchanged",
+                      flush=True)
             finally:
                 server.shutdown()
                 thread.join()

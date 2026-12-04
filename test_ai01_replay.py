@@ -149,13 +149,25 @@ def test_no_qualifying_graphs(effects, result, edge_state):
         assert all(abs(edge["bounds"]["high"]) < .01 for edge in last["graph"]["edges"])
 
 
-def test_sensor_interventions_update_discrepancy_without_claiming_stiffness():
+def test_sensor_interventions_update_discrepancy_without_claiming_stiffness(tmp_path):
     rows = stream((.065, .155, 0., 0.), reference=.706, gap=.160)
-    final = list(ai01_replay.replay(rows))[-1]["decision"]
+    fixture = Path(__file__).with_name("ai01_sensor_case.jsonl")
+    with fixture.open(encoding="utf-8") as lines:
+        bundled = list(ai01_replay.read_stream(lines))
+    assert bundled == rows
+    snapshots = list(ai01_replay.replay(bundled))
+    database = tmp_path / "sensor.sqlite"
+    ai01_replay.save_new(database, snapshots)
+    records = ai01_replay.history(database)
+    assert records == json.loads(json.dumps(snapshots))
+    assert records[0]["decision"]["outcome"] == "Cannot assess"
+    assert not any(record["rechecks"] for record in records)
+    final = records[-1]["decision"]
     assert final["outcome"] == "Correct sensor"
     assert final["selection"]["dose"] == 1.
     assert not option(final, SENSOR, .5)["qualifies"]
     assert final["selection"]["reference_mm"]["high"] == pytest.approx(.727)
+    assert final["selection"]["discrepancy_mm"]["high"] == pytest.approx(.015)
     assert final["protocol"]["stiffness_estimate"] is None
 
 
