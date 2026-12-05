@@ -6,6 +6,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
+import pytest
+
 import ai01_replay
 from ai01_stream import Replay
 from causaltwin_server import make_server
@@ -79,6 +81,36 @@ def test_evidence_runs_apply_exactly_one_batch_and_match_saved_replays(tmp_path,
             server.shutdown()
             thread.join()
     assert before == {case: database.read_bytes() for case, database in databases.items()}
+
+
+@pytest.mark.parametrize(("bind", "host", "origin", "status"), [
+    ("0.0.0.0", "dolphin.example", "https://dolphin.example", 200),
+    ("0.0.0.0", "localhost:8080", "http://localhost:8080", 200),
+    ("0.0.0.0", "dolphin.example", "https://other.example", 403),
+    ("127.0.0.1", "dolphin.example", "https://dolphin.example", 403),
+])
+def test_evidence_run_origin_with_public_and_local_binds(bind, host, origin, status):
+    with make_server(0, host=bind, ai01_db=Path("unused.sqlite")) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        request = Request(
+            f"http://127.0.0.1:{server.server_port}/api/investigate/run",
+            json.dumps(dict(case="repair", run=str(uuid4()), batch=0)).encode(),
+            {"Content-Type": "application/json", "Host": host, "Origin": origin},
+        )
+        try:
+            if status == 403:
+                with pytest.raises(HTTPError) as forbidden:
+                    urlopen(request, timeout=5)
+                assert forbidden.value.code == status
+                forbidden.value.close()
+            else:
+                with urlopen(request, timeout=5) as response:
+                    assert response.status == status
+                    assert json.load(response)["batch"] == 0
+        finally:
+            server.shutdown()
+            thread.join()
 
 
 def test_lab_reconstructs_the_threshold_and_matched_sham_control():

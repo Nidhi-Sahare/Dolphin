@@ -1,4 +1,4 @@
-"""Serve Dolphin and its bridge investigation tools on loopback."""
+"""Serve Dolphin and its bridge investigation tools. Binds to loopback by default."""
 import argparse
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -221,9 +221,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def apply_evidence_batch(self):
         host, origin = self.headers.get("Host"), self.headers.get("Origin")
-        hosts = {f"{name}:{self.server.server_port}" for name in ("127.0.0.1", "localhost")}
-        if host not in hosts or (origin is not None and origin != f"http://{host}"):
-            self.send_json({"error": "Open the local investigation page to start an evidence run."}, 403)
+        if self.server.server_address[0] == "127.0.0.1":
+            local_hosts = {f"{name}:{self.server.server_port}" for name in ("127.0.0.1", "localhost")}
+            allowed = host in local_hosts and origin in (None, f"http://{host}")
+        else:
+            allowed = bool(host) and origin in (None, f"http://{host}", f"https://{host}")
+        if not allowed:
+            self.send_json({"error": "Open the investigation page to start an evidence run."}, 403)
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -302,9 +306,9 @@ class Handler(BaseHTTPRequestHandler):
                             pending_revision=pending_revision, message=message), status)
 
 
-def make_server(port, *, history_db=None, ai01_db=None, sensor_db=None):
+def make_server(port, *, host="127.0.0.1", history_db=None, ai01_db=None, sensor_db=None):
     history_store = StructuralEvidenceStore(history_db) if history_db is not None else None
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = ThreadingHTTPServer((host, port), Handler)
     httpd.history_store = history_store
     httpd.ai01_db = ai01_db
     httpd.sensor_db = sensor_db
@@ -316,25 +320,26 @@ def make_server(port, *, history_db=None, ai01_db=None, sensor_db=None):
     return httpd
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1", help="address to bind (default: %(default)s)")
     parser.add_argument("--port", default=8765, type=int)
     parser.add_argument("--history-db", type=Path, help="enable the ledger for this existing SQLite store")
     parser.add_argument("--investigation-db", "--ai01-db", type=Path,
                         help="enable Dolphin's investigation using this existing replay database")
     parser.add_argument("--sensor-investigation-db", type=Path,
                         help="enable the bundled sensor correction case using its replay database")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.sensor_investigation_db is not None and args.investigation_db is None:
         parser.error("--sensor-investigation-db requires --investigation-db")
     try:
-        httpd = make_server(args.port, history_db=args.history_db, ai01_db=args.investigation_db,
+        httpd = make_server(args.port, host=args.host, history_db=args.history_db, ai01_db=args.investigation_db,
                             sensor_db=args.sensor_investigation_db)
     except (OSError, sqlite3.Error, ValueError) as exc:
         parser.error(str(exc))
     with httpd:
         path = "/investigate" if args.investigation_db is not None else "/"
-        print(f"Dolphin available at http://127.0.0.1:{httpd.server_port}{path}", flush=True)
+        print(f"Dolphin available at http://{args.host}:{httpd.server_port}{path}", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

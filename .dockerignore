@@ -1,0 +1,9 @@
+*
+!requirements.txt
+!*.py
+test_*.py
+!ai01_held_out.jsonl
+!ai01_sensor_case.jsonl
+!transfer_replay_fixtures.json
+!causaltwin_ui/
+!causaltwin_ui/**
