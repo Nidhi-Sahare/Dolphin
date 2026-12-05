@@ -68,26 +68,13 @@ Open `http://127.0.0.1:8765/transfer` or select **Transfer decision replay** in 
 4. Switch to **Unresolved target response**. The target displacement reading is too imprecise to establish a positive reduction. The planner again defers. A compatible pilot would still leave full-dose extrapolation as an assumption.
 5. Use **Reset replay** to withhold the target evidence again. **Download replay record** saves the exact API record. Send its `inputs` object to `POST /api/transfer-replay` to reproduce it.
 
-These are fixed synthetic traces selected for demonstration. The matched-pilot and dose-dependence trials in the research archive can look identical to the consistent case despite differing full-dose outcomes. This interface demonstrates model-conditioned intervention choice and abstention on observable conflicts or insufficient evidence. The original bridge intervention lab remains available at `/`. [Implementation and API](docs/research/LIVE_TRANSFER_REPLAY_REPORT.md) · [Transfer research](docs/research/TRANSFER_VALIDATION_REPORT.md)
-
-## Original demo script
-
-1. Open **Sensor fault**. Point to the frequency, displacement reference and gain check. Compare the displayed frequency change with the zero clean-displacement change under gain correction.
-2. Switch to **Stiffness loss**. The decision favors restoring spring stiffness. Open **Compare by model** and show that both declared models predict improvement at the same 1,000 N load. Look at the different response estimates and the cost.
-3. Change **Alternate repair efficacy** from 85% to 20% and recalculate. The nominal model favors restoration, the alternate model prefers defer, and the robust gate returns **Defer and request evidence**. The observation panel did not change. Pre-action observations cannot establish how effective the intervention will be.
-4. Use **Previous** in the replay to show the evidence-to-posterior progression, then **Next** to return to the model preferences. Download the trace.
-5. Close with the held-out results, including the misleading-evidence and weak-repair cases. Structural investigation compares declared models on synthetic evidence.
+These are fixed synthetic traces selected for demonstration. The matched-pilot and dose-dependence trials in the research archive can look identical to the consistent case despite differing full-dose outcomes. This interface demonstrates model-conditioned intervention choice and abstention on observable conflicts or insufficient evidence. The original bridge intervention lab remains available at `/`. [Implementation and API](https://github.com/Nidhi-Sahare/Dolphin/blob/2cd38e0ad41608b3cbfca3a77d61dbca11286c01/docs/research/LIVE_TRANSFER_REPLAY_REPORT.md) · [Transfer research](https://github.com/Nidhi-Sahare/Dolphin/blob/2cd38e0ad41608b3cbfca3a77d61dbca11286c01/docs/research/TRANSFER_VALIDATION_REPORT.md)
 
 ## Reproduction
 
 ```sh
-python -m pip install -r requirements.txt -r requirements-owner-signatures.txt pytest==8.4.2
-OPENBLAS_NUM_THREADS=1 python -m pytest -q test_*.py -rxX
-OPENBLAS_NUM_THREADS=1 python causaltwin_evaluation.py development /tmp/causaltwin-development-repro
-OPENBLAS_NUM_THREADS=1 python causaltwin_evaluation.py held_out /tmp/causaltwin-heldout-repro
-cmp /tmp/causaltwin-heldout-repro/held_out.jsonl.gz causaltwin_results/held_out.jsonl.gz
-cmp /tmp/causaltwin-heldout-repro/held_out_summary.json causaltwin_results/held_out_summary.json
-python causaltwin_verify.py /tmp/causaltwin-heldout-repro/held_out.jsonl.gz | cmp - causaltwin_results/negative_control_checks.json
+python -m pip install -r requirements.txt pytest==8.4.2
+OPENBLAS_NUM_THREADS=1 python -m pytest -q
 ```
 
 Use a fresh output directory for each run. Held-out runs require the committed planner, simulator, evaluator hashes and seed schedule. The raw gzip contains per-world traces and hidden truth for scoring only. Test browser interaction with the running demo and a locally installed Node Playwright package and Chromium. Install Playwright into a scratch directory and set `NODE_PATH` to its `node_modules` if needed. Use `CAUSALTWIN_CHROMIUM` for a system Chromium binary.
@@ -105,4 +92,4 @@ CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_browser_smoke.cjs http://1
 CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_transfer_smoke.cjs http://127.0.0.1:8765
 ```
 
-[Model assumptions](docs/research/MODEL_ASSUMPTIONS.md) · [Evaluation](docs/research/EVALUATION_REPORT.md)
+[Model assumptions](https://github.com/Nidhi-Sahare/Dolphin/blob/2cd38e0ad41608b3cbfca3a77d61dbca11286c01/docs/research/MODEL_ASSUMPTIONS.md) · [Evaluation](https://github.com/Nidhi-Sahare/Dolphin/blob/2cd38e0ad41608b3cbfca3a77d61dbca11286c01/docs/research/EVALUATION_REPORT.md)

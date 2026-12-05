@@ -28,4 +28,4 @@ Open `http://127.0.0.1:8080/`. The [Dockerfile](Dockerfile) builds both SQLite r
 
 ## Research
 
-The [research archive](docs/research/README.md) contains the earlier reports, benchmark instructions, and links to the original result exports.
+The [research archive](https://github.com/Nidhi-Sahare/Dolphin/blob/2cd38e0ad41608b3cbfca3a77d61dbca11286c01/docs/research/README.md) contains the earlier reports, benchmark instructions, and links to the original result exports. Use the [archived source snapshot](https://github.com/Nidhi-Sahare/Dolphin/tree/2cd38e0ad41608b3cbfca3a77d61dbca11286c01) to reproduce the broader research experiments.
