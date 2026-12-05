@@ -15,6 +15,9 @@
     <label class="investigation-picker">Investigation
       <select id="investigation"><option value="repair">Repair reconsidered</option><!-- sensor-case --></select>
     </label>
+    <label class="investigation-picker evidence-mode">Mode
+      <select id="evidence-mode"><option value="run">Evidence run</option><option value="replay">Saved replay</option></select>
+    </label>
   </header>
   <main>
     <p id="load-status" role="status">Opening investigation…</p>
@@ -25,9 +28,12 @@
         </div>
         <div class="decision-actions"><button id="receipt-open" type="button">Open decision receipt</button>
           <button id="advance" class="primary" type="button">Advance evidence</button>
+          <button id="restart-run" type="button" hidden>Restart run</button>
         </div>
       </header>
       <nav class="timeline" aria-label="Replay stops" id="stops"></nav>
+      <p id="run-error" class="run-error" role="alert" hidden></p>
+      <section id="batch-summary" class="batch-summary" aria-label="Evidence batch" aria-live="polite" hidden></section>
       <div class="evidence-views">
         <section class="evidence-panel" aria-labelledby="graph-title">
           <h2 id="graph-title">Causal graph</h2>
@@ -38,6 +44,10 @@
           <h2 id="dose-title">Tested repair doses</h2>
           <p class="axis-title" id="dose-quantity">Modeled independent displacement (mm)</p>
           <div id="dose-chart"></div>
+        </section>
+        <section id="trial-panel" class="evidence-panel" aria-labelledby="trial-title" hidden>
+          <h2 id="trial-title">Matched trial readings</h2>
+          <div id="trial-plot"></div>
         </section>
       </div>
         <section data-bridge data-camera-framing="bridge-span" aria-label="Illustrative bridge">

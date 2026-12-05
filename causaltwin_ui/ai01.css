@@ -29,6 +29,7 @@ h3 { font-size: 1rem; }
 .masthead strong { color: #eef4fc; }
 .investigation-picker { display: flex; align-items: center; gap: .45rem; margin-left: auto; }
 .investigation-picker select { padding: .25rem .4rem; }
+.evidence-mode { margin-left: 0; }
 main { padding-top: .85rem; }
 .decision, .decision-actions, .bridge-tools, .receipt-header, .receipt-tools, .inspector header { display: flex; align-items: center; gap: .65rem; }
 .decision, .receipt-header, .inspector header { justify-content: space-between; }
@@ -37,6 +38,19 @@ main { padding-top: .85rem; }
 .primary, [aria-current="step"] { color: #17120c; background: var(--accent); border-color: var(--accent); font-weight: 650; }
 .timeline { display: flex; gap: .6rem; margin: .75rem 0; flex-wrap: wrap; }
 .evidence-views { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; margin-bottom: .8rem; }
+.evidence-views:has(#trial-panel:not([hidden])) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.batch-summary { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: baseline; margin: 0 0 .65rem; font-size: .85rem; color: var(--muted); }
+.batch-summary strong { color: #e7eef5; }
+.run-error { margin-bottom: .6rem; color: var(--accent); }
+.timeline button small { display: block; font-size: .71rem; font-weight: 400; }
+.trial-chart { display: block; width: min(100%, 340px); height: auto; font: 13px system-ui, sans-serif; fill: var(--muted); }
+.trial-axis { stroke: #546a80; }
+.trial-intervention { stroke: var(--accent); fill: var(--accent); }
+.trial-sham { stroke: #a3b9ce; fill: none; stroke-dasharray: 5 4; }
+.trial-chart path, .trial-chart line { fill: none; }
+.trial-chart circle, .trial-chart rect { stroke-dasharray: none; }
+.trial-values { display: grid; gap: .12rem; font-size: .75rem; }
+.trial-values p:first-child { color: var(--accent); }
 .evidence-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-width: 0; padding: .55rem .9rem .65rem; }
 .evidence-panel h2 { font-size: 1.38rem; }
 .graph-guide, .graph-relationship { display: grid; grid-template-columns: minmax(0, .82fr) minmax(122px, 1.3fr) minmax(0, 1.12fr); align-items: center; }
@@ -111,6 +125,7 @@ dialog::backdrop { background: #060b14c9; }
 .inspector-readings div { display: flex; justify-content: space-between; gap: .3rem; }
 .inspector-readings dd { margin: 0; }
 @media (max-width: 840px) {
+  .evidence-views:has(#trial-panel:not([hidden])) { grid-template-columns: 1fr; }
   .receipt-pair { grid-template-columns: minmax(0, 1fr); }
   .receipt-pair section + section { border-left: 0; border-top: 1px solid var(--line); }
 }

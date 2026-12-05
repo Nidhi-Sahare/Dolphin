@@ -61,7 +61,7 @@ async function walkthrough() {
     const go = async () => {
       const initialRequests = requests.length;
       const historyResponse = page.waitForResponse((response) => response.url().endsWith(replayUrl("repair")));
-      assert((await page.goto(base + "/investigate")).ok());
+      assert((await page.goto(base + "/investigate?mode=replay")).ok());
       await page.locator(`[data-bridge][data-renderer="${webgl ? "webgl" : "canvas"}"]`).waitFor();
       await page.locator("#workspace:not([inert])").waitFor();
       await page.waitForLoadState("networkidle");

@@ -15,7 +15,7 @@ $sensorDb = Join-Path $env:TEMP ("dolphin-sensor-" + [guid]::NewGuid() + ".sqlit
 & $demoPython causaltwin_server.py --investigation-db $investigationDb --sensor-investigation-db $sensorDb
 ~~~
 
-Open **http://127.0.0.1:8765/investigate** in Edge. In **Repair reconsidered**, advance from **Initial evidence** through **Matched trials** to **Later evidence**. The Matched trials receipt includes the later recheck. Use the **Investigation** picker to open **Sensor correction**, whose chart shows modeled sensor discrepancy and its own target bounds. In either case, select an arrow to inspect its recorded evidence or open the **Decision receipt** to review the selected decision.
+Open **http://127.0.0.1:8765/investigate** in Edge or Chrome. **Evidence run** starts with the initial readings. Select **Apply next evidence batch** once per trial. The graph and recommendation update from the Python engine, and the trial plot shows recorded intervention and sham readings. Select any computed batch to inspect its receipt. In **Repair reconsidered**, apply all batches, return to **Repair · dose 0.50**, and open the receipt to view the later recheck. Switch to **Sensor correction** for its own run and discrepancy chart. **Restart run** starts the selected investigation again. Runs live in server memory. Select **Saved replay** to inspect the precomputed, read-only database instead.
 
 ## Open the structural investigation
 

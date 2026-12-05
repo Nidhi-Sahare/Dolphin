@@ -199,9 +199,90 @@ function renderGraph(graph, inspect) {
   $("causal-graph").replaceChildren(...(groups.length ? groups : [node("p", "Recorded links unavailable")]));
 }
 
+function decisionLabel(decision) {
+  const choice = decision?.selection;
+  if (choice?.qualifies && doseCharts[choice.action]) {
+    return decision.outcome + " · dose " + fixed(choice.dose, 2);
+  }
+  return decision?.outcome ?? "No recommendation recorded";
+}
+
+function batchLabel(record, index) {
+  const events = record.inputs.interventions;
+  return events.length ? events.map(({ action, dose }) => actionNames[action] + " · " + fixed(dose, 2)).join(", ")
+    : index === 0 ? "Initial evidence" : "New readings";
+}
+
+function renderBatch(record, prior, index) {
+  const before = decisionLabel(prior?.decision);
+  const after = decisionLabel(record.decision);
+  const revisions = record.revisions.map(({ action, dose, from_state, state }) =>
+    actionNames[action] + " " + fixed(dose, 2) + " link · " + stateNames[from_state] + " → " + stateNames[state]);
+  $("batch-summary").replaceChildren(
+    node("strong", "Batch " + (index + 1) + " · " + batchLabel(record, index)),
+    node("span", revisions.join("; ") || "No link updated"),
+    node("span", !prior ? "Initial recommendation · " + after : before === after
+      ? "Recommendation unchanged · " + after : "Recommendation changed · " + before + " → " + after),
+  );
+}
+
+function trialSvg(tag, attributes, label) {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (label) element.textContent = label;
+  return element;
+}
+
+function trialPlot(event, readings) {
+  const discrepancy = event.action === sensor;
+  const quantity = discrepancy ? "Primary minus reference (mm)" : "Independent displacement (mm)";
+  const value = (id) => {
+    const reading = readings.get(id);
+    if (!Number.isFinite(reading?.reference?.mm)) return null;
+    return discrepancy
+      ? Number.isFinite(reading?.primary?.mm) ? reading.primary.mm - reading.reference.mm : null
+      : reading.reference.mm;
+  };
+  const observed = [
+    [value(event.target_before), value(event.target_after)],
+    [value(event.sham_before), value(event.sham_after)],
+  ];
+  const container = node("div");
+  container.append(node("p", quantity + " · Recorded readings", "axis-title"));
+  if (!observed.flat().every(Number.isFinite)) {
+    container.append(node("p", "Matched readings unavailable."));
+    return container;
+  }
+  const values = observed.flat();
+  const low = Math.floor((Math.min(...values) - .005) * 100) / 100;
+  const high = Math.ceil((Math.max(...values) + .005) * 100) / 100;
+  const y = (mm) => 10 + 66 * (high - mm) / (high - low);
+  const plot = trialSvg("svg", { viewBox: "0 0 320 99", class: "trial-chart", "aria-hidden": "true" });
+  plot.append(
+    trialSvg("path", { d: "M55 10v66h235", class: "trial-axis" }),
+    trialSvg("text", { x: 0, y: 16 }, fixed(high)),
+    trialSvg("text", { x: 0, y: 80 }, fixed(low)),
+    trialSvg("text", { x: 76, y: 95, "text-anchor": "middle" }, "Before"),
+    trialSvg("text", { x: 266, y: 95, "text-anchor": "middle" }, "After"),
+  );
+  for (const [index, [before, after]] of observed.entries()) {
+    const style = index ? "trial-sham" : "trial-intervention";
+    plot.append(trialSvg("line", { x1: 76, x2: 266, y1: y(before), y2: y(after), class: style, "stroke-width": 2 }));
+    for (const [x, mm] of [[76, before], [266, after]]) {
+      plot.append(index ? trialSvg("rect", { x: x - 5, y: y(mm) - 5, width: 10, height: 10, class: style })
+        : trialSvg("circle", { cx: x, cy: y(mm), r: 3, class: style }));
+    }
+  }
+  const valuesKey = node("div", null, "trial-values");
+  observed.forEach(([before, after], index) => valuesKey.append(node("p",
+    (index ? "□ Sham" : "● Intervention") + " · " + fixed(before) + " → " + fixed(after) + " mm")));
+  container.append(plot, valuesKey);
+  return container;
+}
+
 let bridge;
 
-function mountCase(records, caseId, caseLabel) {
+function mountCase(records, caseId, caseLabel, run = null) {
   const decisions = records.filter((record) => record.decision);
   if (!decisions.length) throw new Error("No saved decisions are available in this history.");
 
@@ -210,13 +291,13 @@ function mountCase(records, caseId, caseLabel) {
   const first = decisions[0];
   const latest = decisions.at(-1);
   const matched = decisions.find(({ decision }) => decision.selection?.qualifies && doseCharts[decision.selection.action]);
-  const replayStops = [
+  const replayStops = run ? decisions.map((record, index) => [record, batchLabel(record, index)]) : [
     [first, "Initial evidence"],
     [matched, "Matched trials"],
     [latest, "Later evidence"],
   ].filter(([record], index, stops) => record && stops.findIndex(([item]) => item === record) === index);
   const stopLabels = new Map(replayStops);
-  const caseAction = matched?.decision.selection.action ?? repair;
+  const caseAction = matched?.decision.selection.action ?? (caseId === "sensor" ? sensor : repair);
   const scales = new Map();
   const receipt = $("receipt");
   let selected, openRecheck;
@@ -234,12 +315,13 @@ function mountCase(records, caseId, caseLabel) {
     $("decision-context").textContent = historical
       ? "Recorded decision · Latest decision: " + latest.decision.outcome : "Latest decision";
     const intervention = decision.selection?.qualifies && doseCharts[decision.selection.action] ? decision.selection : null;
-    $("outcome").textContent = intervention ? decision.outcome + " · dose " + fixed(intervention.dose, 2) : decision.outcome;
+    $("outcome").textContent = decisionLabel(decision);
     const doseName = intervention?.action === repair ? "repair" : "sensor correction";
     $("reason").textContent = intervention ? "This was the smallest tested " + doseName + " dose that met both modeled targets." : decision.reason;
     const index = replayStops.findIndex(([item]) => item === selected);
-    $("advance").disabled = index === replayStops.length - 1;
-    $("advance").textContent = $("advance").disabled ? "Latest evidence reached" : "Advance evidence →";
+    $("advance").disabled = run ? run.records.length === run.total : index === replayStops.length - 1;
+    $("advance").textContent = $("advance").disabled ? "Latest evidence reached"
+      : run ? "Apply next evidence batch" : "Advance evidence →";
     for (const [i, stop] of [...$("stops").children].entries()) {
       if (i === index) stop.setAttribute("aria-current", "step");
       else stop.removeAttribute("aria-current");
@@ -249,6 +331,12 @@ function mountCase(records, caseId, caseLabel) {
     renderDoseChart(decision, scales.get(action), action);
     renderGraph(graph, inspectEdge);
     showBay();
+    if (run) {
+      renderBatch(record, decisions[index - 1], index);
+      $("trial-plot").replaceChildren(...(record.inputs.interventions.length
+        ? record.inputs.interventions.map((event) => trialPlot(event, readings))
+        : [node("p", "No matched trial in this batch.", "axis-title")]));
+    }
   }
 
   function inspectEdge(edge) {
@@ -423,8 +511,19 @@ function mountCase(records, caseId, caseLabel) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  $("stops").replaceChildren(...replayStops.map(([record, label]) => button(label, () => select(record))));
-  $("advance").onclick = () => {
+  $("trial-panel").hidden = $("batch-summary").hidden = !run;
+  $("restart-run").hidden = !run;
+  $("stops").setAttribute("aria-label", run ? "Computed decisions" : "Replay stops");
+  $("stops").replaceChildren(...replayStops.map(([record, label], index) => {
+    const stop = button(run ? "Batch " + (index + 1) + " · " + label : label, () => select(record));
+    if (run) stop.append(node("small", decisionLabel(record.decision)));
+    return stop;
+  }));
+  $("advance").onclick = (event) => {
+    if (run) {
+      if (event.detail <= 1) advanceRun(caseId, caseLabel, run);
+      return;
+    }
     const next = replayStops[replayStops.findIndex(([record]) => record === selected) + 1];
     if (next) select(next[0]);
   };
@@ -441,20 +540,63 @@ function mountCase(records, caseId, caseLabel) {
       inspector.querySelector("[data-close]").onclick = () => { inspector.hidden = true; };
     }
   };
-  select(first);
+  select(run ? latest : first);
   return showBay;
 }
 
 const picker = $("investigation");
+const mode = $("evidence-mode");
+const runs = new Map();
 let rendererReady = false;
+let busy = false;
 
-async function loadCase() {
+function setBusy(value) {
+  busy = value;
+  picker.disabled = mode.disabled = $("restart-run").disabled = value;
+}
+
+async function applyBatch(caseId, run) {
+  const batch = run.records.length;
+  const response = await fetch("/api/investigate/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ case: caseId, run: run.id, batch }),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? "This batch could not be applied.");
+  if (result.batch !== batch) throw new Error("Unexpected evidence batch.");
+  run.records.push(result.record);
+  run.total = result.total;
+}
+
+async function advanceRun(caseId, caseLabel, run) {
+  if (busy || run.records.length === run.total) return;
+  setBusy(true);
+  $("advance").disabled = $("receipt-open").disabled = true;
+  $("run-error").hidden = true;
+  try {
+    await applyBatch(caseId, run);
+    mountCase(run.records, caseId, caseLabel, run);
+  } catch (error) {
+    $("run-error").textContent = error.message + " Apply the batch again to retry, or restart the run.";
+    $("run-error").hidden = false;
+    $("advance").disabled = false;
+  } finally {
+    $("receipt-open").disabled = false;
+    setBusy(false);
+  }
+}
+
+async function loadCase(restart = false) {
+  if (busy) return;
   const caseId = picker.value;
-  picker.disabled = true;
+  const label = picker.selectedOptions[0].textContent;
+  setBusy(true);
   $("workspace").hidden = true;
   $("workspace").inert = true;
   $("load-status").textContent = "Opening investigation…";
   $("load-status").hidden = false;
+  $("run-error").hidden = true;
   for (const dialog of [$("receipt"), $("link-evidence")]) dialog.close();
   for (const id of ["original-receipt", "recheck", "recheck-conclusion", "link-detail", "causal-graph"]) {
     $(id).replaceChildren();
@@ -464,9 +606,17 @@ async function loadCase() {
   document.querySelector(".inspector").hidden = true;
   document.querySelector("[data-inspector-content]").replaceChildren();
   try {
-    const response = await fetch("/api/investigate/replay?case=" + encodeURIComponent(caseId));
-    if (!response.ok) throw new Error("Replay history is unavailable.");
-    const updateBay = mountCase(await response.json(), caseId, picker.selectedOptions[0].textContent);
+    let updateBay;
+    if (mode.value === "run") {
+      if (restart || !runs.has(caseId)) runs.set(caseId, { id: crypto.randomUUID(), records: [], total: null });
+      const run = runs.get(caseId);
+      if (!run.records.length) await applyBatch(caseId, run);
+      updateBay = mountCase(run.records, caseId, label, run);
+    } else {
+      const response = await fetch("/api/investigate/replay?case=" + encodeURIComponent(caseId));
+      if (!response.ok) throw new Error("Replay history is unavailable.");
+      updateBay = mountCase(await response.json(), caseId, label);
+    }
     $("workspace").hidden = false;
     if (!rendererReady) {
       try {
@@ -482,9 +632,12 @@ async function loadCase() {
   } catch (error) {
     $("load-status").textContent = error.message;
   } finally {
-    picker.disabled = false;
+    setBusy(false);
   }
 }
 
-picker.addEventListener("change", loadCase);
+if (new URLSearchParams(location.search).get("mode") === "replay") mode.value = "replay";
+picker.addEventListener("change", () => loadCase());
+mode.addEventListener("change", () => loadCase());
+$("restart-run").addEventListener("click", () => loadCase(true));
 loadCase();

@@ -100,7 +100,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/investigate")
             self.send_header("Content-Length", "0")
             self.end_headers()
-        elif self.path == "/investigate" and replay_db is not None:
+        elif path == "/investigate" and replay_db is not None:
             page = (ASSETS / "ai01.html").read_bytes()
             if self.server.sensor_db is not None:
                 page = page.replace(b"<!-- sensor-case -->", b'<option value="sensor">Sensor correction</option>')
@@ -170,6 +170,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(page.encode("utf-8"), "text/html")
 
     def do_POST(self):
+        if self.path == "/api/investigate/run" and getattr(self.server, "evidence_runs", None) is not None:
+            self.apply_evidence_batch()
+            return
         if self.path in HISTORY_ACTIONS:
             self.send_history_action()
             return
@@ -188,6 +191,29 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(exc)}, 400)
             return
         self.send_json(report)
+
+    def apply_evidence_batch(self):
+        host, origin = self.headers.get("Host"), self.headers.get("Origin")
+        hosts = {f"{name}:{self.server.server_port}" for name in ("127.0.0.1", "localhost")}
+        if host not in hosts or (origin is not None and origin != f"http://{host}"):
+            self.send_json({"error": "Open the local investigation page to start an evidence run."}, 403)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 1024 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Supply a JSON run request.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict) or set(request) != {"case", "run", "batch"}:
+                raise ValueError("Supply the investigation, run ID, and batch index.")
+            result = self.server.evidence_runs.advance(request["case"], request["run"], request["batch"])
+        except ValueError as exc:
+            self.send_json({"error": str(exc)}, 400)
+        except LookupError as exc:
+            self.send_json({"error": str(exc)}, 409)
+        except OSError:
+            self.send_json({"error": "The bundled evidence could not be opened. Saved replay is still available."}, 503)
+        else:
+            self.send_json(result)
 
     def send_history_action(self):
         store = self.server.history_store
@@ -255,6 +281,10 @@ def make_server(port, *, history_db=None, ai01_db=None, sensor_db=None):
     httpd.history_store = history_store
     httpd.ai01_db = ai01_db
     httpd.sensor_db = sensor_db
+    if ai01_db is not None:
+        from ai01_runs import EvidenceRuns
+
+        httpd.evidence_runs = EvidenceRuns(sensor=sensor_db is not None)
     httpd.history_actions = Lock()
     return httpd
 
