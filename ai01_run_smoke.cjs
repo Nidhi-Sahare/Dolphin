@@ -39,7 +39,16 @@ async function main() {
     const outcome = () => get("outcome").innerText();
     const summary = () => get("batch-summary").innerText();
 
-    await addBatch(() => page.goto(base + "/investigate"), "repair", 0);
+    await page.goto(base + "/");
+    assert.equal(await page.getByRole("heading", { level: 1 }).innerText(), "Should you repair the bridge?");
+    await page.locator('.overview-bridge[data-renderer="' + graphics + '"]').waitFor();
+    const preview = get("overview-stops");
+    for (const decision of ["Cannot assess", "Repair", "Defer"]) {
+      await preview.getByRole("button", { name: decision, exact: true }).press("Enter");
+      assert.match(await get("overview-result").innerText(), new RegExp(decision));
+    }
+    if (capture) await page.screenshot({ path: capture.replace(/\.png$/, "-overview.png") });
+    await addBatch(() => page.getByRole("link", { name: /Explore the investigation/ }).press("Enter"), "repair", 0);
     await page.locator('[data-bridge][data-renderer="' + graphics + '"]').waitFor();
     assert.equal(await outcome(), "Cannot assess");
     assert.equal(await next.innerText(), "Apply next evidence batch");
@@ -53,6 +62,12 @@ async function main() {
     await addBatch(() => next.click(), "repair", 4);
     assert.equal(await outcome(), "Repair · dose 0.50");
     assert.match(await summary(), /Recommendation changed · Cannot assess → Repair · dose 0\.50/);
+    assert.match(await get("bridge-snapshot").innerText(), /Repair 0\.50 · Supported/);
+    const disclosure = await page.locator(".claim").boundingBox();
+    for (const target of [get("outcome"), next, page.locator("[data-bridge] canvas"), get("dose-chart"), get("causal-graph")]) {
+      const box = await target.boundingBox();
+      assert(box.y >= 0 && box.y + box.height < disclosure.y);
+    }
     if (capture) await page.screenshot({ path: capture });
     await addBatch(() => next.click(), "repair", 5);
     assert.equal(await outcome(), "Defer");
@@ -102,8 +117,29 @@ async function main() {
     await page.getByRole("button", { name: "Matched trials" }).click();
     assert.equal(await outcome(), "Correct sensor · dose 1.00");
     assert.equal(await get("restart-run").isVisible(), false);
+    await page.setViewportSize({ width: 320, height: 720 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.getByRole("link", { name: "Planner lab" }).press("Enter");
+    const bench = get("benchmark-result");
+    await bench.getByRole("heading", { name: "Repair · dose 0.50" }).waitFor();
+    assert.match(await bench.innerText(), /Modeled upper bound 0\.794 mm · Target 0\.794 mm/);
+    await page.getByRole("button", { name: "0.793 mm" }).press("Enter");
+    await bench.getByRole("heading", { name: "Cannot assess" }).waitFor();
+    assert.match(await bench.innerText(), /Modeled upper bound 0\.794 mm · Target 0\.793 mm/);
+    assert.equal(await get("condition-grid").locator("article").count(), 4);
+    assert.match(await get("sham-result").innerText(), /No support/);
+    await get("lab-receipt").getByText("Unroll saved Repair receipt").press("Enter");
+    await get("lab-scrub").press("End");
+    await get("lab-receipt").getByText("Support withdrawn", { exact: true }).waitFor();
+    assert.match(await get("lab-receipt").innerText(), /0\.749 mm/);
+    await get("lab-case").selectOption("sensor");
+    assert.match(await get("lab-frozen").innerText(), /Correct sensor · dose 1\.00/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    if (capture) await page.screenshot({ path: capture.replace(/\.png$/, "-lab.png") });
     assert.deepEqual(errors, []);
-    console.log(graphics + ": both live cases, double-click, restart and isolation, replay fallback and matching receipt");
+    console.log(graphics + ": Overview, both live cases, restart and isolation, preserved receipt and replay, lab threshold and 320 px");
   } finally {
     await browser.close();
   }

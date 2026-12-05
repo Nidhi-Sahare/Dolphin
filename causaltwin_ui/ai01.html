@@ -9,38 +9,41 @@
   <title>Dolphin · Bridge investigation</title>
   <script type="module" src="/investigate.js"></script>
 </head>
-<body class="structural-matte">
+<body class="dolphin structural-matte">
   <header class="masthead">
-    <strong>Dolphin</strong><span>Causal decision support for bridges</span>
+    <a class="brand" href="/"><strong>Dolphin</strong><span>Bridge decision support</span></a>
+    <nav aria-label="Main navigation"><!-- dolphin-navigation --></nav>
+  </header>
+  <main>
+    <div class="investigation-toolbar">
     <label class="investigation-picker">Investigation
       <select id="investigation"><option value="repair">Repair reconsidered</option><!-- sensor-case --></select>
     </label>
     <label class="investigation-picker evidence-mode">Mode
       <select id="evidence-mode"><option value="run">Evidence run</option><option value="replay">Saved replay</option></select>
     </label>
-  </header>
-  <main>
+    </div>
     <p id="load-status" role="status">Opening investigation…</p>
     <div id="workspace" hidden>
-      <header class="decision">
+      <nav class="timeline evidence-strata" aria-label="Replay stops" id="stops"></nav>
+      <p id="run-error" class="run-error" role="alert" hidden></p>
+      <section id="batch-summary" class="batch-summary" aria-label="Evidence batch" aria-live="polite" hidden></section>
+      <div class="investigation-grid">
+      <header class="decision evidence-panel">
         <div aria-live="polite"><p class="eyebrow" id="decision-context"></p>
           <h1 id="outcome"></h1><p id="reason"></p>
         </div>
-        <div class="decision-actions"><button id="receipt-open" type="button">Open decision receipt</button>
-          <button id="advance" class="primary" type="button">Advance evidence</button>
+        <div class="decision-actions"><button id="advance" class="primary" type="button">Advance evidence</button>
+          <button id="receipt-open" type="button">Open decision receipt</button>
           <button id="restart-run" type="button" hidden>Restart run</button>
         </div>
       </header>
-      <nav class="timeline" aria-label="Replay stops" id="stops"></nav>
-      <p id="run-error" class="run-error" role="alert" hidden></p>
-      <section id="batch-summary" class="batch-summary" aria-label="Evidence batch" aria-live="polite" hidden></section>
-      <div class="evidence-views">
-        <section class="evidence-panel" aria-labelledby="graph-title">
+        <section class="evidence-panel graph-panel" aria-labelledby="graph-title">
           <h2 id="graph-title">Causal graph</h2>
           <div class="graph-guide" aria-hidden="true"><span>Intervention</span><span>Recorded link by dose</span><span>Outcome</span></div>
           <div id="causal-graph"></div>
         </section>
-        <section class="evidence-panel" aria-labelledby="dose-title">
+        <section class="evidence-panel dose-panel" aria-labelledby="dose-title">
           <h2 id="dose-title">Tested repair doses</h2>
           <p class="axis-title" id="dose-quantity">Modeled independent displacement (mm)</p>
           <div id="dose-chart"></div>
@@ -49,12 +52,12 @@
           <h2 id="trial-title">Matched trial readings</h2>
           <div id="trial-plot"></div>
         </section>
-      </div>
         <section data-bridge data-camera-framing="bridge-span" aria-label="Illustrative bridge">
           <div class="drawing">
             <canvas tabindex="0" aria-label="Interactive illustrative bridge. Arrow keys orbit. Plus and minus zoom." ></canvas>
             <p class="drawing-fallback" hidden>Bridge drawing unavailable. Use the component controls to inspect the study bay.</p>
             <button class="bay-marker" type="button" data-bay-marker aria-pressed="false" hidden>Study bay</button>
+            <p id="bridge-snapshot" class="bridge-snapshot"></p>
           </div>
           <div class="bridge-tools">
             <div data-camera-tools hidden>
@@ -75,9 +78,10 @@
             <details open><summary>Component details</summary><div data-inspector-content></div></details>
           </aside>
         </section>
+      </div>
     </div>
   </main>
-  <footer class="claim">Synthetic measurements · Illustrative geometry · Bounded causal discovery · Modeled effects. Stiffness is unestimated. A compatible pilot cannot establish full-dose safety.</footer>
+  <footer class="claim">Synthetic measurements · Illustrative geometry and cable placement · Modeled effects · No field validation. A compatible pilot cannot establish full-dose safety.</footer>
   <dialog id="link-evidence" aria-labelledby="link-title">
     <header class="receipt-header"><h2 id="link-title">Recorded link evidence</h2>
       <form method="dialog"><button aria-label="Close link evidence">Close</button></form>

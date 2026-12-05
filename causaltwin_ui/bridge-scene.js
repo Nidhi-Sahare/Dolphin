@@ -33,6 +33,18 @@ const investigationScene = {
     joint: [.20, .27, .32], road: [.16, .21, .25], paint: [.18, .23, .27], rail: [.24, .31, .36],
   },
 };
+const graphite = [20/255, 20/255, 19/255];
+const titanium = [87/255, 83/255, 78/255];
+const dolphinScene = {
+  ...investigationScene, background: graphite, canvasBackground: "#141413",
+  highlight: [234/255, 88/255, 12/255], dim: [.22, .21, .20], lightLevels: [.69, .24, .025],
+  key: [1, 251/255, 235/255], rim: [203/255, 213/255, 225/255], emission: .38,
+  colors: {
+    ...matteScene.colors, ground: graphite, guide: [.20, .196, .184], grid: [.20, .196, .184],
+    steel: titanium, gusset: titanium, concrete: [.34, .32, .30],
+    joint: titanium, road: [.27, .26, .24], paint: titanium, rail: titanium,
+  },
+};
 const light = unit([-4, 8, 5]);
 const degrees = Math.PI / 180;
 const focal = 1 / Math.tan(21 * degrees);
@@ -180,8 +192,8 @@ function createWebGL(canvas, geometry, scene) {
   gl.attachShader(program, compile(gl.VERTEX_SHADER, `
     attribute vec3 position, normal, color;
     attribute float component, bay, unlit;
-    uniform vec3 eye, forward, right, up, lightDirection, highlight, dim, lightLevels;
-    uniform float aspect, focal, selection;
+    uniform vec3 eye, forward, right, up, lightDirection, highlight, dim, lightLevels, keyTint, rimTint;
+    uniform float aspect, focal, selection, emission;
     varying vec3 shade;
     void main() {
       vec3 relative = position - eye;
@@ -192,7 +204,8 @@ function createWebGL(canvas, geometry, scene) {
       float diffuse = lightLevels.x + lightLevels.y*max(0.0, dot(normal,lightDirection));
       vec3 reflected = reflect(-lightDirection,normal);
       float specular = lightLevels.z*pow(max(0.0,dot(reflected,normalize(-relative))),18.0);
-      vec3 lit = base * diffuse + specular;
+      vec3 lit = base * diffuse * keyTint + specular * rimTint;
+      if (selected && bay > 0.5) lit += emission * highlight * 0.15;
       if (selection > 0.0 && component > 0.0 && !selected) lit = mix(lit, dim, .23);
       shade = mix(lit, color, unlit);
     }`));
@@ -224,12 +237,15 @@ function createWebGL(canvas, geometry, scene) {
     gl.vertexAttribPointer(index, size, gl.FLOAT, false, 48, offset * 4);
     offset += size;
   }
-  const uniforms = Object.fromEntries(["eye","forward","right","up","aspect","focal","selection","lightDirection","highlight","dim","lightLevels"]
+  const uniforms = Object.fromEntries(["eye","forward","right","up","aspect","focal","selection","lightDirection","highlight","dim","lightLevels","keyTint","rimTint","emission"]
     .map((name) => [name, gl.getUniformLocation(program,name)]));
   gl.uniform3fv(uniforms.lightDirection, light);
   gl.uniform3fv(uniforms.highlight, scene.highlight);
   gl.uniform3fv(uniforms.dim, scene.dim);
   gl.uniform3fv(uniforms.lightLevels, scene.lightLevels);
+  gl.uniform3fv(uniforms.keyTint, scene.key || [1,1,1]);
+  gl.uniform3fv(uniforms.rimTint, scene.rim || [1,1,1]);
+  gl.uniform1f(uniforms.emission, scene.emission || 0);
   gl.uniform1f(uniforms.focal, focal);
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(...scene.background,1);
@@ -261,6 +277,9 @@ function createCanvasFallback(canvas, geometry, scene) {
       const [ambient, directional] = scene.lightLevels;
       const diffuse = face.component ? ambient + directional*Math.max(0,dot(face.normal, light)) : 1;
       let tone = scale(base,diffuse);
+      if (scene.key && face.component) {
+        tone = tone.map((v,i) => v * scene.key[i] + (highlighted && face.bay ? scene.emission * scene.highlight[i] * .15 : 0));
+      }
       if (selected && face.component && !highlighted) tone = mix(tone,scene.colors.ground,.23);
       const color = "rgb(" + tone.map((v)=>Math.round(v*255)).join(",") + ")";
       context.beginPath();
@@ -338,7 +357,7 @@ function mount(root) {
     link.addEventListener("click", () => setExpanded(false));
   }
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const scene = root.closest(".structural-matte") ? investigationScene : defaultScene;
+  const scene = root.closest(".dolphin") ? dolphinScene : root.closest(".structural-matte") ? investigationScene : defaultScene;
   const geometry = bridgeGeometry(scene);
   const {components} = geometry;
   const groups = new Map();
@@ -649,8 +668,9 @@ export function bayReadings(rows) {
 }
 
 export function createBayView(canvas, useCanvas) {
-  const geometry = bridgeGeometry(investigationScene);
-  const draw = useCanvas ? createCanvasFallback(canvas,geometry,investigationScene) : createWebGL(canvas,geometry,investigationScene);
+  const scene = canvas.closest(".dolphin") ? dolphinScene : investigationScene;
+  const geometry = bridgeGeometry(scene);
+  const draw = useCanvas ? createCanvasFallback(canvas,geometry,scene) : createWebGL(canvas,geometry,scene);
   if (!draw) return null;
   function render(componentId) {
     const width = canvas.clientWidth;

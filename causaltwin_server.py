@@ -23,6 +23,7 @@ PAGES = {"/": ("index.html", "text/html"), "/investigation": ("index.html", "tex
          "/bridge-scene.js": ("bridge-scene.js", "text/javascript"),
          "/investigate.css": ("ai01.css", "text/css"),
          "/investigate.js": ("ai01.js", "text/javascript"),
+         "/dolphin-site.js": ("dolphin-site.js", "text/javascript"),
          "/history-viewer.js": ("history-viewer.js", "text/javascript"),
          "/decision-ledger.css": ("decision-ledger.css", "text/css"),
          "/decision-ledger.js": ("decision-ledger.js", "text/javascript"),
@@ -30,6 +31,8 @@ PAGES = {"/": ("index.html", "text/html"), "/investigation": ("index.html", "tex
          "/transfer": ("transfer.html", "text/html"), "/transfer.js": ("transfer.js", "text/javascript")}
 HISTORY_NAVIGATION = b'<a href="/">Decision history</a>'
 HISTORY_ACTIONS = {"/api/decision-history/correct", "/api/decision-history/run"}
+PRODUCT_PAGES = {"/": ("dolphin-overview.html", "Overview"), "/investigate": ("ai01.html", "Investigation"),
+                 "/planner-lab": ("dolphin-lab.html", "Planner lab")}
 
 
 def _reading(value):
@@ -100,8 +103,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/investigate")
             self.send_header("Content-Length", "0")
             self.end_headers()
-        elif path == "/investigate" and replay_db is not None:
-            page = (ASSETS / "ai01.html").read_bytes()
+        elif path in PRODUCT_PAGES and replay_db is not None:
+            page = (ASSETS / PRODUCT_PAGES[path][0]).read_bytes()
+            nav = "".join(f'<a href="{route}"' + (' aria-current="page"' if route == path else '') +
+                          f'>{label}</a>' for route, (_, label) in PRODUCT_PAGES.items())
+            page = page.replace(b"<!-- dolphin-navigation -->", nav.encode("utf-8"))
             if self.server.sensor_db is not None:
                 page = page.replace(b"<!-- sensor-case -->", b'<option value="sensor">Sensor correction</option>')
             self.send_bytes(page, "text/html")
@@ -170,6 +176,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_bytes(page.encode("utf-8"), "text/html")
 
     def do_POST(self):
+        if self.path == "/api/planner-lab" and getattr(self.server, "evidence_runs", None) is not None:
+            self.run_lab_benchmark()
+            return
         if self.path == "/api/investigate/run" and getattr(self.server, "evidence_runs", None) is not None:
             self.apply_evidence_batch()
             return
@@ -191,6 +200,24 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": str(exc)}, 400)
             return
         self.send_json(report)
+
+    def run_lab_benchmark(self):
+        from dolphin_lab import benchmark
+
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 1024 or self.headers.get_content_type() != "application/json":
+                raise ValueError("Supply a JSON benchmark request.")
+            request = json.loads(self.rfile.read(length))
+            if not isinstance(request, dict) or set(request) != {"target_mm", "reference_mm", "discrepancy_mm"}:
+                raise ValueError("Supply a target, reference reading and channel discrepancy.")
+            result = benchmark(**request)
+        except (ValueError, OverflowError) as exc:
+            self.send_json({"error": str(exc)}, 400)
+        except OSError:
+            self.send_json({"error": "The bundled benchmark fixture is unavailable."}, 503)
+        else:
+            self.send_json(result)
 
     def apply_evidence_batch(self):
         host, origin = self.headers.get("Host"), self.headers.get("Origin")

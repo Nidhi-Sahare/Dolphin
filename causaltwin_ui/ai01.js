@@ -140,6 +140,7 @@ function renderDoseChart(decision, scale, action) {
     const bounds = option?.[metric.bounds];
     const row = node("div", null, "dose-row");
     row.dataset.dose = dose;
+    row.dataset.qualifies = String(option?.qualifies ?? false);
     const track = node("div", null, "dose-track");
     const summary = node("div", null, "dose-reading");
     if (scale && Number.isFinite(bounds?.low) && Number.isFinite(bounds?.high)) {
@@ -330,6 +331,13 @@ function mountCase(records, caseId, caseLabel, run = null) {
     if (!scales.has(action)) scales.set(action, chartScale(decisions, action));
     renderDoseChart(decision, scales.get(action), action);
     renderGraph(graph, inspectEdge);
+    const observed = record.revisions.at(-1);
+    const overlay = $("bridge-snapshot");
+    overlay.dataset.state = observed?.state ?? "unresolved";
+    overlay.dataset.action = observed?.action ?? "";
+    overlay.textContent = observed
+      ? actionNames[observed.action] + " " + fixed(observed.dose, 2) + " · " + stateNames[observed.state]
+      : "Study bay · Initial evidence";
     showBay();
     if (run) {
       renderBatch(record, decisions[index - 1], index);

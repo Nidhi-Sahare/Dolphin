@@ -9,6 +9,7 @@ from uuid import uuid4
 import ai01_replay
 from ai01_stream import Replay
 from causaltwin_server import make_server
+from dolphin_lab import benchmark
 
 
 def test_evidence_runs_apply_exactly_one_batch_and_match_saved_replays(tmp_path, monkeypatch):
@@ -78,3 +79,14 @@ def test_evidence_runs_apply_exactly_one_batch_and_match_saved_replays(tmp_path,
             server.shutdown()
             thread.join()
     assert before == {case: database.read_bytes() for case, database in databases.items()}
+
+
+def test_lab_reconstructs_the_threshold_and_matched_sham_control():
+    at_bound = benchmark(.794, .973, .007)
+    below = benchmark(.793, .973, .007)
+    assert [at_bound["decision"]["outcome"], below["decision"]["outcome"]] == ["Repair", "Cannot assess"]
+    selected = at_bound["decision"]["selection"]
+    assert selected["dose"] == .5 and round(selected["reference_mm"]["high"], 3) == .794
+    assert below["evidence"] == at_bound["evidence"]
+    assert len(at_bound["conditions"]) == 4
+    assert at_bound["control"]["evidence"]["revisions"][0]["state"] == "no_support"

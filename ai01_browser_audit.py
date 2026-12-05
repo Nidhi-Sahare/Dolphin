@@ -68,7 +68,7 @@ def audit(output):
                     subprocess.run(command, check=True)
                     with urlopen(base) as response:
                         landing = response.read()
-                        assert b"Bridge diagnosis" in landing and b'href="/investigate"' in landing
+                        assert b"Should you repair the bridge?" in landing and b'href="/investigate"' in landing
                     with urlopen(base + "/ai01") as response:
                         assert response.url == base + "/investigate"
                         assert b"Dolphin" in response.read()

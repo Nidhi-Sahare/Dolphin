@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Causal decision support for bridges">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/investigate.css">
+  <title>Dolphin · Overview</title>
+  <script type="module" src="/dolphin-site.js"></script>
+</head>
+<body class="dolphin" data-page="overview">
+  <header class="masthead">
+    <a class="brand" href="/"><strong>Dolphin</strong><span>Bridge decision support</span></a>
+    <nav aria-label="Main navigation"><!-- dolphin-navigation --></nav>
+  </header>
+  <main class="overview">
+    <section class="overview-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Matched intervention trials</p>
+        <h1>Should you repair the bridge?</h1>
+        <p>Dolphin compares repair, sensor correction, and defer using matched intervention and sham trials.</p>
+        <a class="primary action-link" href="/investigate">Explore the investigation <span aria-hidden="true">→</span></a>
+      </div>
+      <figure class="evidence-panel overview-bridge">
+        <canvas aria-label="Illustrative bridge with the study bay highlighted" role="img"></canvas>
+        <p id="overview-drawing-message" hidden>Bridge illustration unavailable.</p>
+        <figcaption><span>Illustrative bridge</span><span>Study bay</span></figcaption>
+      </figure>
+    </section>
+    <section class="evidence-panel preview-panel" aria-labelledby="preview-title">
+      <p class="eyebrow">Saved synthetic evidence</p>
+      <h2 id="preview-title">Repair reconsidered</h2>
+      <div id="overview-stops" class="timeline evidence-strata" aria-label="Saved evidence steps"></div>
+      <div id="overview-result" class="preview-result" aria-live="polite"><p>Loading saved evidence…</p></div>
+    </section>
+  </main>
+  <footer class="claim">Synthetic measurements · Illustrative geometry and cable placement · Modeled effects · No field validation. A compatible pilot cannot establish full-dose safety.</footer>
+</body>
+</html>
