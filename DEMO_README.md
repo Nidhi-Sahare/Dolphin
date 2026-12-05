@@ -17,7 +17,14 @@ $sensorDb = Join-Path $env:TEMP ("dolphin-sensor-" + [guid]::NewGuid() + ".sqlit
 & $demoPython causaltwin_server.py --investigation-db $investigationDb --sensor-investigation-db $sensorDb
 ~~~
 
-For a standalone checkout with its own environment, use `.\.venv\Scripts\python.exe` in place of `..\.venv\Scripts\python.exe`.
+For a standalone checkout, create and install the local environment once.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Then use `.\.venv\Scripts\python.exe` in place of `..\.venv\Scripts\python.exe` in the launch commands.
 
 Open **http://127.0.0.1:8765/** in Edge or Chrome. **Explore the investigation** opens **/investigate**, where **Evidence run** starts with the initial readings. Select **Apply next evidence batch** once per trial. The graph and recommendation update from the Python engine, and the trial plot shows recorded intervention and sham readings. Select any computed batch to inspect its receipt. In **Repair reconsidered**, apply all batches, return to **Repair · dose 0.50**, and open the receipt to view the later recheck. Switch to **Sensor correction** for its own run and discrepancy chart. **Restart run** starts the selected investigation again. Runs live in server memory. Select **Saved replay** to inspect the precomputed, read-only database instead.
 
@@ -61,7 +68,7 @@ Open `http://127.0.0.1:8765/transfer` or select **Transfer decision replay** in 
 4. Switch to **Unresolved target response**. The target displacement reading is too imprecise to establish a positive reduction. The planner again defers. A compatible pilot would still leave full-dose extrapolation as an assumption.
 5. Use **Reset replay** to withhold the target evidence again. **Download replay record** saves the exact API record. Send its `inputs` object to `POST /api/transfer-replay` to reproduce it.
 
-These are fixed synthetic traces selected for demonstration. The matched-pilot and dose-dependence trials in the research archive can look identical to the consistent case despite differing full-dose outcomes. This interface demonstrates model-conditioned intervention choice and abstention on observable conflicts or insufficient evidence. The original bridge intervention lab remains available at `/`. [Implementation and API](LIVE_TRANSFER_REPLAY_REPORT.md) · [Transfer research](TRANSFER_VALIDATION_REPORT.md)
+These are fixed synthetic traces selected for demonstration. The matched-pilot and dose-dependence trials in the research archive can look identical to the consistent case despite differing full-dose outcomes. This interface demonstrates model-conditioned intervention choice and abstention on observable conflicts or insufficient evidence. The original bridge intervention lab remains available at `/`. [Implementation and API](docs/research/LIVE_TRANSFER_REPLAY_REPORT.md) · [Transfer research](docs/research/TRANSFER_VALIDATION_REPORT.md)
 
 ## Original demo script
 
@@ -98,4 +105,4 @@ CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_browser_smoke.cjs http://1
 CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_transfer_smoke.cjs http://127.0.0.1:8765
 ```
 
-[Model assumptions](MODEL_ASSUMPTIONS.md) · [Evaluation](EVALUATION_REPORT.md)
+[Model assumptions](docs/research/MODEL_ASSUMPTIONS.md) · [Evaluation](docs/research/EVALUATION_REPORT.md)

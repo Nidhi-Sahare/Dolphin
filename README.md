@@ -1,52 +1,31 @@
 # Dolphin
 
-Causal decision support for bridges. [Launch the bridge investigation](DEMO_README.md#open-the-bridge-investigation) at `http://127.0.0.1:8765/investigate`.
+Dolphin is an interactive bridge investigation that shows how synthetic evidence changes a decision and keeps the reasoning behind earlier recommendations available for review.
 
-## Research backend
+Start on **Overview**, then open **Investigation** and select **Apply next evidence batch**. Each batch runs through the Python planner, updates the causal graph and recommendation, and shows the recorded intervention and sham measurements.
 
-Synthetic bridge diagnosis research prototype; not a structural safety tool. Python 3.11+ recommended (tested with Python 3.13 and NumPy 2.3.5).
+- **Repair reconsidered.** The run starts at **Cannot assess**. A matched trial supports **Repair · dose 0.50**. Later evidence withdraws that support and changes the recommendation to **Defer**.
+- **Decision Receipt.** After Defer, select the earlier Repair batch and open its receipt. The original evidence, bounds, and recommendation are still available. The later recheck shows why that same choice lost support.
+- **Sensor correction.** Switch cases and advance its own evidence run. The discrepancy between the primary sensor and the independent reference falls after a matched correction trial, supporting **Correct sensor · dose 1.00**.
+- **Planner lab.** Change the target or starting readings to see how the same bundled trial qualifies or falls short under different conditions.
 
-## Setup
-Open the Dolphin site checkout, or extract the source archive and open the folder containing `causaltwin_server.py`. For the shared Windows workspace, follow the [PowerShell launch instructions](DEMO_README.md#open-the-bridge-investigation).
+These investigations use simulated bridge data. Their recommendations are for research demonstrations.
 
-To create a standalone development environment, run:
+## Run locally
 
-```sh
-python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-python -m pip install -r requirements.txt
-python -B -m unittest -v
-```
+Follow the [PowerShell launch commands](DEMO_README.md#open-the-bridge-investigation), then open `http://127.0.0.1:8765/`. The guide also covers the [browser smoke test](DEMO_README.md#reproduction) and the saved replay mode.
 
-## Demos and benchmark reproduction
-Run from the project directory. Use distinct output names to preserve supplied results.
+## Run with Docker
+
+Build and start the image from the repository root.
 
 ```sh
-python engine.py --demo
-python coalition.py --demo
-python integrated.py --demo
-python engine.py --trials 20 --seed 1000 > reproduced_original.json
-python coalition.py --trials 10 --seed 9000 > reproduced_coalition.json
-python strict.py --trials 20 --seed 19000 > reproduced_strict.json
-python integrated.py --trials 10 --seed 50000 --output reproduced_integrated.json
-python physical_validation.py --trials 20 --seed 81000 --output reproduced_physical.jsonl
-python physical_validation.py --network --trials 20 --seed 81000 --output reproduced_network.jsonl
+docker build --platform linux/amd64 -t dolphin:local .
+docker run --rm -p 127.0.0.1:8080:8080 dolphin:local
 ```
 
-Runtime measurements may vary. The historical timeout implementation is retained for reference, not a recommended benchmark. Configuration is embedded in the scripts (including REGIMES in physical_validation.py); no external configuration is required.
+Open `http://127.0.0.1:8080/`. The [Dockerfile](Dockerfile) builds both SQLite replays from the bundled evidence. The [startup script](docker_start.py) serves Overview (`/`), Investigation (`/investigate`), and Planner lab (`/planner-lab`) on `0.0.0.0`. Set `PORT` to override `8080` and map the corresponding container port.
 
-## Structure
-- engine.py: original parity diagnostic model; results.json: original benchmark.
-- coalition.py, fastsearch.py: peer proposals and exact parity-specific optimization; coalition_results.json.
-- strict.py: controlled higher-order parity tests; strict_results.json.
-- bridge.py: lumped-mass structural model.
-- integrated.py: binary physical integration; integrated_results.json and integrated_demo.json.
-- physical_validation.py: continuous Gaussian inference, synthetic priors, decision loss, physical and network benchmarks; physical_results.jsonl and physical_network.jsonl.
-- test_*.py: current automated suite.
-- historical/: original code, documentation, audit and results.
-- INTEGRATION.md, VALIDATION.md: detailed assumptions and limitations.
-- packaging_test.txt, benchmark_summary.json: packaging verification and derived result summary.
+## Research
 
-## Status and limitations
-Executable synthetic research backend. Controlled parity complementarity is separate from physical validation. Physical DCIC has not demonstrated superiority over simpler coordinated policies. Physical inference uses a simplified structural model and Gaussian likelihoods; planning uses five bins. No field validation, independent held-out evaluation, security-enforced runtime isolation, complete distributed consensus, unknown-cause discovery, or comprehensive adversarial/ablation suite. Network unavailable-peer tests are not correlated packet-burst simulations. No frontend or LLM integration. See VALIDATION.md and INTEGRATION.md for further details. The exhaustive oracle is static, not an optimal adaptive policy. Historical results are preserved as supplied; they were not all rerun during packaging.
+The [research archive](docs/research/README.md) contains the earlier reports, benchmark instructions, and links to the original result exports.
