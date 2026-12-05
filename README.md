@@ -1,15 +1,17 @@
 # Dolphin
 
-Dolphin is an interactive bridge investigation that shows how synthetic evidence changes a decision and keeps the reasoning behind earlier recommendations available for review.
+Dolphin is a causal decision-support prototype for bridge monitoring. It uses simulated intervention trials to evaluate repair and sensor correction, shows how new evidence changes a recommendation, and preserves the reasoning behind each decision.
 
-Start on **Overview**, then open **Investigation** and select **Apply next evidence batch**. Each batch runs through the Python planner, updates the causal graph and recommendation, and shows the recorded intervention and sham measurements.
+**[Try the live demo](https://saharenidhi.prod.page/)** · [Investigation](https://saharenidhi.prod.page/investigate) · [Planner lab](https://saharenidhi.prod.page/planner-lab)
 
-- **Repair reconsidered.** The run starts at **Cannot assess**. A matched trial supports **Repair · dose 0.50**. Later evidence withdraws that support and changes the recommendation to **Defer**.
-- **Decision Receipt.** After Defer, select the earlier Repair batch and open its receipt. The original evidence, bounds, and recommendation are still available. The later recheck shows why that same choice lost support.
-- **Sensor correction.** Switch cases and advance its own evidence run. The discrepancy between the primary sensor and the independent reference falls after a matched correction trial, supporting **Correct sensor · dose 1.00**.
-- **Planner lab.** Change the target or starting readings to see how the same bundled trial qualifies or falls short under different conditions.
+## Try the demo
 
-These investigations use simulated bridge data. Their recommendations are for research demonstrations.
+1. Open **Investigation** and apply evidence batches in **Repair reconsidered**. Watch the causal graph and recommendation change from **Cannot assess** to **Repair · dose 0.50** and then to **Defer**.
+2. Reopen the earlier Repair batch and export its **Decision Receipt** to review the original evidence, modeled bounds, and later recheck.
+3. Switch to **Sensor correction** and advance to **Correct sensor · dose 1.00**.
+4. In **Planner lab**, lower the displacement target from **0.794 mm** to **0.793 mm** to see the recommendation change from **Repair** to **Cannot assess**.
+
+The demo uses synthetic bridge data and evaluates a bounded set of causal links. Its recommendations are for research demonstrations.
 
 ## Run locally
 
