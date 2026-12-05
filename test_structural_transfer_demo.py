@@ -271,6 +271,6 @@ def test_refuses_existing_experiment_database(tmp_path):
         db.execute("CREATE TABLE state (id INTEGER PRIMARY KEY, body TEXT NOT NULL)")
         db.execute("INSERT INTO state VALUES (1, '{}')")
     before = database.read_bytes()
-    with pytest.raises(ValueError, match="not a SwarmMind structural evidence store"):
+    with pytest.raises(ValueError, match="not a Dolphin structural evidence store"):
         StructuralEvidenceStore(database, create=True)
     assert database.read_bytes() == before

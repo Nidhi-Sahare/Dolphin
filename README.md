@@ -7,7 +7,9 @@ Causal decision support for bridges. [Launch the bridge investigation](DEMO_READ
 Synthetic bridge diagnosis research prototype; not a structural safety tool. Python 3.11+ recommended (tested with Python 3.13 and NumPy 2.3.5).
 
 ## Setup
-Extract the archive, enter `swarmmind_bridge`, then run:
+Open the Dolphin site checkout, or extract the source archive and open the folder containing `causaltwin_server.py`. For the shared Windows workspace, follow the [PowerShell launch instructions](DEMO_README.md#open-the-bridge-investigation).
+
+To create a standalone development environment, run:
 
 ```sh
 python -m venv .venv

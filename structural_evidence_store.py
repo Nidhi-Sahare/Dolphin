@@ -117,7 +117,7 @@ class StructuralEvidenceStore:
         db.row_factory = sqlite3.Row
         try:
             if check_profile and db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID:
-                raise ValueError("not a SwarmMind structural evidence store")
+                raise ValueError("not a Dolphin structural evidence store")
             db.execute("PRAGMA foreign_keys = ON")
             db.execute("PRAGMA recursive_triggers = ON")
             db.execute("BEGIN IMMEDIATE" if mode == "rw" else "BEGIN")

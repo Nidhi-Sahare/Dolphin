@@ -4,16 +4,20 @@ Causal decision support for bridges. Dolphin runs locally on synthetic evidence 
 
 ## Open the bridge investigation
 
-From the repository root in PowerShell, use the configured Python environment with NumPy installed:
+Open PowerShell in `Dolphin_site`. In the Windows workspace, the shared Python environment is in the parent folder:
 
 ~~~powershell
-$demoPython = (Get-Command python).Source
+$demoPython = (Resolve-Path '..\.venv\Scripts\python.exe').Path
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:PYTHONUTF8 = '1'
 $investigationDb = Join-Path $env:TEMP ("dolphin-" + [guid]::NewGuid() + ".sqlite")
 $sensorDb = Join-Path $env:TEMP ("dolphin-sensor-" + [guid]::NewGuid() + ".sqlite")
 & $demoPython ai01_replay.py replay ai01_held_out.jsonl --db $investigationDb
 & $demoPython ai01_replay.py replay ai01_sensor_case.jsonl --db $sensorDb
 & $demoPython causaltwin_server.py --investigation-db $investigationDb --sensor-investigation-db $sensorDb
 ~~~
+
+For a standalone checkout with its own environment, use `.\.venv\Scripts\python.exe` in place of `..\.venv\Scripts\python.exe`.
 
 Open **http://127.0.0.1:8765/** in Edge or Chrome. **Explore the investigation** opens **/investigate**, where **Evidence run** starts with the initial readings. Select **Apply next evidence batch** once per trial. The graph and recommendation update from the Python engine, and the trial plot shows recorded intervention and sham readings. Select any computed batch to inspect its receipt. In **Repair reconsidered**, apply all batches, return to **Repair · dose 0.50**, and open the receipt to view the later recheck. Switch to **Sensor correction** for its own run and discrepancy chart. **Restart run** starts the selected investigation again. Runs live in server memory. Select **Saved replay** to inspect the precomputed, read-only database instead.
 
@@ -35,8 +39,8 @@ Supply `--port` for a different port. The server binds to loopback. Four public 
 From the repository root, use the configured Python environment with NumPy installed. For a fresh run in PowerShell:
 
 ```powershell
-$demoPython = (Get-Command python).Source
-$ledgerDb = Join-Path $env:TEMP ('swarmmind-ledger-' + [guid]::NewGuid() + '.sqlite')
+$demoPython = (Resolve-Path '..\.venv\Scripts\python.exe').Path
+$ledgerDb = Join-Path $env:TEMP ('dolphin-ledger-' + [guid]::NewGuid() + '.sqlite')
 & $demoPython structural_transfer_demo.py --db $ledgerDb add bay-a --scope demo --stage target
 & $demoPython causaltwin_server.py --history-db $ledgerDb
 ```
@@ -80,6 +84,14 @@ python causaltwin_verify.py /tmp/causaltwin-heldout-repro/held_out.jsonl.gz | cm
 ```
 
 Use a fresh output directory for each run. Held-out runs require the committed planner, simulator, evaluator hashes and seed schedule. The raw gzip contains per-world traces and hidden truth for scoring only. Test browser interaction with the running demo and a locally installed Node Playwright package and Chromium. Install Playwright into a scratch directory and set `NODE_PATH` to its `node_modules` if needed. Use `CAUSALTWIN_CHROMIUM` for a system Chromium binary.
+
+In the Windows workspace, run the browser check from `Dolphin_site` in a second PowerShell window:
+
+```powershell
+$env:NODE_PATH = (Resolve-Path '..\Dolphin_edge_tools\node_modules').Path
+$env:CAUSALTWIN_CHROMIUM = Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'
+node .\ai01_run_smoke.cjs http://127.0.0.1:8765 canvas
+```
 
 ```sh
 CAUSALTWIN_CHROMIUM=/usr/bin/chromium node causaltwin_browser_smoke.cjs http://127.0.0.1:8765
