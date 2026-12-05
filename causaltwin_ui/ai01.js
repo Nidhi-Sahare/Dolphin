@@ -273,6 +273,42 @@ function mountCase(records, caseId, caseLabel) {
     else document.querySelector("[data-inspector-content]").replaceChildren(heading, ...labeledLines(rows), note);
   }
 
+  function targetCheckDetails(record) {
+    if (!record.target_checks?.length) return [];
+    const decision = record.decision;
+    const original = decision.selection;
+    const originalTarget = decision.protocol.reference_target_mm;
+    const margin = originalTarget - original.reference_mm.high;
+    const table = node("table", null, "target-check-table");
+    const head = document.createElement("thead");
+    const body = document.createElement("tbody");
+    const headings = document.createElement("tr");
+    for (const label of ["Target (mm)", "Saved dose bound", "Planner result"]) {
+      const heading = node("th", label);
+      heading.scope = "col";
+      headings.append(heading);
+    }
+    head.append(headings);
+    for (const check of record.target_checks) {
+      const result = check.selection?.action && check.selection.action !== "defer"
+        ? check.outcome + " · dose " + fixed(check.selection.dose, 2) : check.outcome;
+      const row = document.createElement("tr");
+      const target = node("th", fixed(check.reference_target_mm));
+      target.scope = "row";
+      const bound = node("td");
+      bound.append(node("strong", upperBound(check.checked_option)),
+        node("span", check.checked_option.qualifies ? "Qualifies" : "Misses target"));
+      row.append(target, bound, node("td", result));
+      body.append(row);
+    }
+    table.append(head, body);
+    return [disclosure("What would change this decision?",
+      node("p", "The modeled upper bound of " + upperBound(original) + " was " +
+        fixed(margin) + " mm below the recorded " + fixed(originalTarget) + " mm target."),
+      node("p", "These hypothetical checks keep the original evidence and both modeled bounds fixed. Only the displacement target changes."),
+      table)];
+  }
+
   function showReceipt() {
     openRecheck = null;
     const { decision } = selected;
@@ -289,6 +325,7 @@ function mountCase(records, caseId, caseLabel) {
       ...(superseded ? [node("p", "Recommended at the time · Superseded by later evidence")] : []),
       ...(active ? labeledLines([["Modeled reference upper bound", upperBound(selection)]]) : []),
       ...(selection?.action === sensor ? labeledLines([["Modeled sensor discrepancy", interval(selection.discrepancy_mm)]]) : []),
+      ...targetCheckDetails(selected),
       node("h3", "Recorded reason"), node("p", decision.reason),
       disclosure("Modeled results at tested doses", comparisonTable(decision.alternatives)),
       disclosure("Evidence references and readings",
@@ -302,7 +339,7 @@ function mountCase(records, caseId, caseLabel) {
         node("p", protocol?.scope ?? "Unavailable"),
         node("h3", "Uncertainty rule"), node("p", protocol?.uncertainty_rule ?? "Unavailable"),
         node("h3", "Comparison rule"), node("p", protocol?.comparison_rule ?? "Unavailable"),
-        node("h3", "What could change this decision?"),
+        node("h3", "When a dose stops qualifying"),
         node("p", active
           ? "Dose " + fixed(selection.dose, 2) + " can stop qualifying if the modeled reference upper bound exceeds " +
             fixed(protocol.reference_target_mm) + " mm, either discrepancy extreme exceeds " +

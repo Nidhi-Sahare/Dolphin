@@ -28,12 +28,12 @@ PROTOCOL = dict(
 )
 
 
-def forecast(action, dose, reference, discrepancy):
+def forecast(action, dose, reference, discrepancy, *, reference_target_mm=REFERENCE_TARGET_MM):
     settings = DEFAULT_SETTINGS
     base_cost = action_cost(action, settings)
     cost = base_cost if action == "defer" else base_cost * dose
     gap = max(abs(discrepancy.low), abs(discrepancy.high))
-    meets_reference = reference.high <= REFERENCE_TARGET_MM
+    meets_reference = reference.high <= reference_target_mm
     meets_discrepancy = gap <= DISCREPANCY_TARGET_MM
     return dict(reference_mm=asdict(reference), discrepancy_mm=asdict(discrepancy), cost=cost,
                 worst_loss=loss((reference.high, 0., 0., 1.), action, settings) - base_cost + cost
@@ -44,7 +44,7 @@ def forecast(action, dose, reference, discrepancy):
                         "Worst-case channel discrepancy exceeds the target"))
 
 
-def evaluate_dose(graph, reading, action, dose):
+def evaluate_dose(graph, reading, action, dose, *, reference_target_mm=REFERENCE_TARGET_MM):
     edge = graph.get(action, dose)
     option = dict(action=action, dose=dose, cost=action_cost(action, DEFAULT_SETTINGS) * dose,
                   edge_state=edge.state, effect_mm=asdict(edge.bounds) if edge.bounds else None,
@@ -52,28 +52,30 @@ def evaluate_dose(graph, reading, action, dose):
     if edge.state == "supported":
         margin = Interval(-EQUIVALENCE_MM, EQUIVALENCE_MM)
         if action == "sensor_correction":
-            after = forecast(action, dose, reading.reference.minus(margin), reading.discrepancy.minus(edge.bounds))
+            after = forecast(action, dose, reading.reference.minus(margin), reading.discrepancy.minus(edge.bounds),
+                             reference_target_mm=reference_target_mm)
         else:
-            after = forecast(action, dose, reading.reference.minus(edge.bounds), reading.discrepancy.minus(margin))
+            after = forecast(action, dose, reading.reference.minus(edge.bounds), reading.discrepancy.minus(margin),
+                             reference_target_mm=reference_target_mm)
         option.update(after)
     return option
 
 
-def recommend(graph, reading):
+def recommend(graph, reading, *, reference_target_mm=REFERENCE_TARGET_MM):
     result = dict(graph_version=graph.version, target_reading=reading.id, target_time=reading.time,
-                  protocol=PROTOCOL, alternatives=[])
+                  protocol={**PROTOCOL, "reference_target_mm": reference_target_mm}, alternatives=[])
     if reading.reference is None or reading.discrepancy is None:
         return dict(result, outcome="Cannot assess", selection=None,
                     reason="Both sensor channels are required in the planning reading")
     reference, discrepancy = reading.reference, reading.discrepancy
     baseline = dict(action="defer", dose=0., evidence=[reading.id],
-                    **forecast("defer", 0., reference, discrepancy))
+                    **forecast("defer", 0., reference, discrepancy, reference_target_mm=reference_target_mm))
     alternatives = [baseline]
     first_by_action = {"defer": baseline} if baseline["qualifies"] else {}
     uncertain = False
 
     for action, dose in CANDIDATES:
-        option = evaluate_dose(graph, reading, action, dose)
+        option = evaluate_dose(graph, reading, action, dose, reference_target_mm=reference_target_mm)
         if option["qualifies"]:
             first_by_action.setdefault(action, option)
         uncertain |= option["edge_state"] == "unresolved"

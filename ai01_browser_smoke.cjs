@@ -147,6 +147,14 @@ async function walkthrough() {
     assert.match(before, /Modeled reference upper bound · 0\.749 mm/);
     assert.equal(await receipt.locator("h3").first().locator("+ p").textContent(), savedRepair.decision.reason);
     assert.equal(await receipt.locator("details[open]").count(), 0);
+    const targetChecks = receipt.getByText("What would change this decision?", { exact: true });
+    const targetCheckTable = receipt.locator(".target-check-table");
+    await targetChecks.press("Enter");
+    assert.match(await targetCheckTable.locator("tbody tr").nth(0).innerText(), /0\.750\s+0\.749 mm\s+Qualifies\s+Repair · dose 0\.50/);
+    assert.match(await targetCheckTable.locator("tbody tr").nth(1).innerText(), /0\.740\s+0\.749 mm\s+Misses target\s+Defer/);
+    assert.equal(await get("recheck").isVisible(), false);
+    await screenshot("edge-rc2-target-checks.png");
+    await targetChecks.press("Enter");
     await get("recheck-open").press("Enter");
     assert.equal(await receipt.innerText(), before);
     const conclusion = get("recheck-conclusion");
@@ -206,12 +214,25 @@ async function walkthrough() {
       assert.equal(await claim.evaluate((item) => getComputedStyle(item).position), "static");
       assert((await claim.boundingBox()).y > (await page.locator("[data-bridge]").boundingBox()).y);
       await get("receipt-open").press("Enter");
+      await targetChecks.press("Enter");
+      await verifyNoOverflow();
+      assert(await targetCheckTable.isVisible());
+      if (width === 320) {
+        await targetCheckTable.evaluate((table) => table.scrollIntoView({ block: "center" }));
+        const table = await targetCheckTable.boundingBox();
+        const header = await page.locator("#receipt .receipt-header").boundingBox();
+        const footer = await page.locator("#receipt .receipt-tools").boundingBox();
+        assert(table.y >= header.y + header.height && table.y + table.height <= footer.y);
+        await screenshot("edge-rc2-mobile-target-checks.png");
+      }
+      await targetChecks.press("Enter");
       await get("recheck-open").press("Enter");
       await verifyNoOverflow();
       assert((await recheck.boundingBox()).y >= (await receipt.boundingBox()).y + (await receipt.boundingBox()).height);
       if (width === 320) await screenshot("edge-mobile-receipt.png");
       for (const summary of await get("receipt").locator("summary").all()) await summary.press("Enter");
-      assert.equal(await get("receipt").locator("table").isVisible(), true);
+      assert.equal(await receipt.locator("table:not(.target-check-table)").isVisible(), true);
+      assert(await targetCheckTable.isVisible());
       assert.match(await receipt.innerText(), /0\.739 to 0\.749 mm/);
       await verifyNoOverflow();
       await page.keyboard.press("Escape");
@@ -259,6 +280,7 @@ async function walkthrough() {
     await page.getByRole("button", { name: "Close component inspector" }).click();
     await get("receipt-open").press("Enter");
     assert.match(await receipt.innerText(), /Sensor correction[\s\S]*Modeled sensor discrepancy · -0\.005 to 0\.015 mm/);
+    assert.equal(await targetChecks.count(), 0);
     assert.equal(await get("recheck-open").isVisible(), false);
     const sensorExport = await exportReceipt("sensor");
     assert.equal(sensorExport.investigation, "sensor");

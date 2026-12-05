@@ -104,6 +104,9 @@ dialog::backdrop { background: #060b14c9; }
 .receipt-pair table { width: 100%; table-layout: fixed; font-size: .9rem; border-collapse: collapse; }
 .receipt-pair td, .receipt-pair th { padding: .19rem; border-bottom: 1px solid var(--line); text-align: left; }
 .receipt-pair th:last-child { width: 17%; }
+.receipt-pair .target-check-table th { width: auto; }
+.receipt-pair .target-check-table td, .receipt-pair .target-check-table th { padding: .3rem .19rem; }
+.target-check-table td span { display: block; }
 .inspector-readings { margin-block: .4rem; }
 .inspector-readings div { display: flex; justify-content: space-between; gap: .3rem; }
 .inspector-readings dd { margin: 0; }

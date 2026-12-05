@@ -1,6 +1,7 @@
 """Replay an opt-in AI-01 JSONL stream and read its immutable decision snapshots."""
 import argparse
 from contextlib import closing
+from decimal import Decimal, ROUND_CEILING
 import json
 from pathlib import Path
 import sqlite3
@@ -10,6 +11,29 @@ from ai01_stream import Replay
 
 
 APPLICATION_ID = 0x41493031  # AI01, distinct from the demo store
+
+
+def target_checks(graph, reading, decision):
+    """Run the same planner at the neighboring hundredth-mm targets around a saved repair bound."""
+    selection = decision["selection"]
+    if not selection or selection["action"] != "structural_intervention":
+        return []
+
+    step = Decimal("0.01")
+    bound = Decimal(str(selection["reference_mm"]["high"]))
+    higher = bound.quantize(step, rounding=ROUND_CEILING)
+    recorded_target = Decimal(str(decision["protocol"]["reference_target_mm"]))
+    results = []
+    for target in (higher, higher - step):
+        if not 0 < target < recorded_target:
+            continue
+        alternate = recommend(graph, reading, reference_target_mm=float(target))
+        checked = next(option for option in alternate["alternatives"]
+                       if (option["action"], option["dose"]) == (selection["action"], selection["dose"]))
+        results.append(dict(reference_target_mm=float(target), checked_option=checked,
+                            outcome=alternate["outcome"], selection=alternate["selection"],
+                            reason=alternate["reason"]))
+    return results
 
 
 def replay(batches):
@@ -35,6 +59,10 @@ def replay(batches):
                 ))
         if decision and decision["selection"] and decision["selection"]["action"] != "defer":
             earlier.append((record["batch_id"], decision))
+        if decision is not None:
+            checks = target_checks(engine.graph, engine.readings[source], decision)
+            if checks:
+                record["target_checks"] = checks
         yield dict(record, inputs=batch, decision=decision, rechecks=rechecks)
 
 

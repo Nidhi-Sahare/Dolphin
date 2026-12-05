@@ -47,6 +47,50 @@ def option(decision, action, dose):
     return next(row for row in decision["alternatives"] if (row["action"], row["dose"]) == (action, dose))
 
 
+def test_saved_target_checks_change_only_the_displacement_target(tmp_path, monkeypatch):
+    fixture = Path(__file__).with_name("ai01_held_out.jsonl")
+    with fixture.open(encoding="utf-8") as lines:
+        batches = list(ai01_replay.read_stream(lines))
+    planner = ai01_replay.recommend
+    calls = []
+
+    def capture(graph, reading, **overrides):
+        result = planner(graph, reading, **overrides)
+        calls.append((graph, reading, overrides, result))
+        return result
+
+    monkeypatch.setattr(ai01_replay, "recommend", capture)
+    snapshots = list(ai01_replay.replay(batches))
+    repair = next(row for row in snapshots if row["decision"]["outcome"] == "Repair")
+    decision = repair["decision"]
+    original = decision["selection"]
+    assert original["dose"] == .5
+    assert original["reference_mm"]["high"] == pytest.approx(.749)
+    original_graph, original_reading, overrides, _ = next(row for row in calls if row[3] is decision)
+    assert overrides == {}
+    alternatives = [row for row in calls if row[2]]
+    assert len(alternatives) == 2
+    assert len(repair["target_checks"]) == 2
+    expected = [(0.750, "Repair", .5, True), (0.740, "Defer", 0., False)]
+    for (graph, reading, overrides, result), saved, (target, outcome, dose, qualifies) in zip(
+            alternatives, repair["target_checks"], expected, strict=True):
+        assert graph is original_graph and reading is original_reading
+        assert overrides == {"reference_target_mm": target}
+        assert result["protocol"] == dict(decision["protocol"], reference_target_mm=target)
+        checked = option(result, REPAIR, .5)
+        assert checked == dict(original, qualifies=qualifies, reason=checked["reason"])
+        assert saved == dict(reference_target_mm=target, checked_option=checked, outcome=outcome,
+                             selection=result["selection"], reason=result["reason"])
+        assert (result["outcome"], result["selection"]["dose"]) == (outcome, dose)
+    assert decision == planner(original_graph, original_reading)
+    assert not repair["rechecks"]
+    assert "target_checks" not in snapshots[-1]
+    assert snapshots[-1]["rechecks"][0]["checked_option"]["edge_state"] == "withdrawn"
+    database = tmp_path / "target-checks.sqlite"
+    ai01_replay.save_new(database, snapshots)
+    assert ai01_replay.history(database) == json.loads(json.dumps(snapshots))
+
+
 def test_recheck_keeps_the_original_reading_when_later_planning_changes_inputs():
     batches = stream((0., 0., .064, .184), reference=.928, gap=.007)
     revision = matched(50, REPAIR, .5, .150, reference=.928, gap=.007)
