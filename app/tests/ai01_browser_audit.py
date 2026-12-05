@@ -38,8 +38,8 @@ def audit(output):
         database = output / f"replay-{index}.sqlite"
         sensor = output / f"sensor-{index}.sqlite"
         with redirect_stdout(io.StringIO()):
-            ai01_replay.main(["replay", str(root / "ai01_held_out.jsonl"), "--db", str(database)])
-            ai01_replay.main(["replay", str(root / "ai01_sensor_case.jsonl"), "--db", str(sensor)])
+            ai01_replay.main(["replay", str(root.parent / "ai01_held_out.jsonl"), "--db", str(database)])
+            ai01_replay.main(["replay", str(root.parent / "ai01_sensor_case.jsonl"), "--db", str(sensor)])
         digests = [sha256(path.read_bytes()).digest() for path in (database, sensor)]
         connections, statements = [], []
         connect = sqlite3.connect

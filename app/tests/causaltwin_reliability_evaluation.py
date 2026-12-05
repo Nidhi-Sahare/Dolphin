@@ -3,14 +3,13 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 import argparse
 import gzip
-from hashlib import sha256
 import json
 from pathlib import Path
 
 import numpy as np
 
 from causaltwin import ACTIONS, DEFAULT_SETTINGS, Evidence, plan
-from causaltwin_evaluation import CASES as OLD_CASES, mechanics, sample, sample_rng
+from causaltwin_evaluation import CASES as OLD_CASES, mechanics, sample, sample_rng, source_fingerprints
 from causaltwin_reliability import CHANNELS, CLASSES, Qualification, plan_reliable
 
 DEV = range(365000,365032)
@@ -229,7 +228,7 @@ def summary(group):
 
 
 def fingerprints():
-    return {name:sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in SOURCES}
+    return source_fingerprints(SOURCES)
 
 
 def main():

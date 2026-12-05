@@ -156,4 +156,4 @@ from causaltwin_server import calculate_replay
 report = calculate_replay(dict(scenario="consistent", stage="target"))
 assert report["transfer"]["status"] == "supported_under_protocol"
 """
-    subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parent, check=True, timeout=10)
+    subprocess.run([sys.executable, "-c", script], cwd=Path(__file__).parents[1], check=True, timeout=10)

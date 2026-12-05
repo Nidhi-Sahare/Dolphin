@@ -48,7 +48,7 @@ def option(decision, action, dose):
 
 
 def test_saved_target_checks_change_only_the_displacement_target(tmp_path, monkeypatch):
-    fixture = Path(__file__).with_name("ai01_held_out.jsonl")
+    fixture = Path(__file__).parents[1] / "ai01_held_out.jsonl"
     with fixture.open(encoding="utf-8") as lines:
         batches = list(ai01_replay.read_stream(lines))
     planner = ai01_replay.recommend
@@ -110,7 +110,7 @@ def test_held_out_stream_revises_plan_and_reloads_old_graph_without_calls_or_wri
     batches.append(matched(50, REPAIR, .5, 0., reference=.928, gap=.007))
     source, database = tmp_path / "held-out.jsonl", tmp_path / "ai01.sqlite"
     source.write_text("\n".join(map(json.dumps, batches)), encoding="utf-8")
-    fixture = Path(__file__).with_name("ai01_held_out.jsonl")
+    fixture = Path(__file__).parents[1] / "ai01_held_out.jsonl"
     with fixture.open(encoding="utf-8") as lines:
         assert list(ai01_replay.read_stream(lines)) == batches
     ai01_replay.main(["replay", str(source), "--db", str(database)])
@@ -195,7 +195,7 @@ def test_no_qualifying_graphs(effects, result, edge_state):
 
 def test_sensor_interventions_update_discrepancy_without_claiming_stiffness(tmp_path):
     rows = stream((.065, .155, 0., 0.), reference=.706, gap=.160)
-    fixture = Path(__file__).with_name("ai01_sensor_case.jsonl")
+    fixture = Path(__file__).parents[1] / "ai01_sensor_case.jsonl"
     with fixture.open(encoding="utf-8") as lines:
         bundled = list(ai01_replay.read_stream(lines))
     assert bundled == rows

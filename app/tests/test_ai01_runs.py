@@ -17,7 +17,7 @@ from dolphin_lab import benchmark
 def test_evidence_runs_apply_exactly_one_batch_and_match_saved_replays(tmp_path, monkeypatch):
     databases = {}
     for case, filename in (("repair", "ai01_held_out.jsonl"), ("sensor", "ai01_sensor_case.jsonl")):
-        with Path(__file__).with_name(filename).open(encoding="utf-8") as fixture:
+        with (Path(__file__).parents[1] / filename).open(encoding="utf-8") as fixture:
             records = list(ai01_replay.replay(ai01_replay.read_stream(fixture)))
         database = tmp_path / f"{case}.sqlite"
         ai01_replay.save_new(database, records)

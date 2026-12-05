@@ -9,11 +9,12 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
-COPY *.py ai01_held_out.jsonl ai01_sensor_case.jsonl transfer_replay_fixtures.json ./
-COPY causaltwin_ui/ ./causaltwin_ui/
+COPY app/*.py app/ai01_held_out.jsonl app/ai01_sensor_case.jsonl app/transfer_replay_fixtures.json ./
+COPY app/causaltwin_ui/ ./causaltwin_ui/
 RUN mkdir replays \
     && python ai01_replay.py replay ai01_held_out.jsonl --db replays/repair.sqlite > /dev/null \
-    && python ai01_replay.py replay ai01_sensor_case.jsonl --db replays/sensor.sqlite > /dev/null
+    && python ai01_replay.py replay ai01_sensor_case.jsonl --db replays/sensor.sqlite > /dev/null \
+    && chmod -R a+rX /app
 
 USER 10001:10001
 EXPOSE 8080

@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 from dataclasses import asdict, replace
 import gzip
-from hashlib import sha256
 import json
 from math import pi, sin, sqrt
 from pathlib import Path
@@ -12,7 +11,7 @@ import numpy as np
 
 from causaltwin import ACTIONS, DEFAULT_SETTINGS
 from causaltwin_boundary import Calibration, Receipt, TrustSnapshot, acquire_with_boundary, commitment
-from causaltwin_evaluation import sample_rng
+from causaltwin_evaluation import sample_rng, source_fingerprints
 from causaltwin_independent import BenchProtocol, acquire
 from causaltwin_independent_evaluation import OFFERS, SOURCES as PRIOR_SOURCES, fixture, previous_policy, response
 from causaltwin_reliability_evaluation import mean_ci, wilson
@@ -228,7 +227,7 @@ def summarize(rows):
 
 
 def manifest():
-    return dict(sha256={p:sha256(Path(__file__).with_name(p).read_bytes()).hexdigest() for p in SOURCES},
+    return dict(sha256=source_fingerprints(SOURCES),
                 held_out=[HELD_OUT.start,HELD_OUT.stop-1], matrix=MATRIX,clock=[NOW,MAX_AGE])
 
 

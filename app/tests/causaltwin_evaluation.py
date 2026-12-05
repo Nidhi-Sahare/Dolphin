@@ -19,6 +19,15 @@ CASES = ("healthy_sensor_fault", "damage_only", "sensor_only_gain", "simultaneou
 POLICIES = ("guarded_bayes", "nominal_bayes", "always_defer", "truth_oracle")
 
 
+def source_fingerprints(names):
+    tests = Path(__file__).resolve().parent
+    fingerprints = {}
+    for name in names:
+        folder = tests if name.endswith("_evaluation.py") else tests.parent
+        fingerprints[name] = sha256((folder / name).read_bytes()).hexdigest()
+    return fingerprints
+
+
 @dataclass(frozen=True)
 class HiddenWorld:
     damage: float
@@ -192,7 +201,7 @@ def main():
     args = parser.parse_args()
     args.directory.mkdir(parents=True, exist_ok=True)
     sources = ("bridge.py", "causaltwin.py", "causaltwin_evaluation.py")
-    fingerprint = {name: sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in sources}
+    fingerprint = source_fingerprints(sources)
     if args.split == "held_out":
         lock = json.loads(Path(__file__).with_name("causaltwin_evaluation_lock.json").read_text())
         if lock["sha256"] != fingerprint:

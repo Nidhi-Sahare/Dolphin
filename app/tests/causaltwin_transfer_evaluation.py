@@ -2,7 +2,6 @@
 import argparse
 from dataclasses import asdict, replace
 import gzip
-from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -13,7 +12,7 @@ from causaltwin_boundary_evaluation import (
     HELD_OUT as PREVIOUS_SEEDS, MATRIX as PREVIOUS_MATRIX, NOW, SOURCES as BASE_SOURCES,
     make_case, mechanics, score,
 )
-from causaltwin_evaluation import sample_rng
+from causaltwin_evaluation import sample_rng, source_fingerprints
 from causaltwin_independent import BenchProtocol, Instrument, Offer, OperatingPoint
 from causaltwin_independent_evaluation import OFFERS
 from causaltwin_reliability_evaluation import mean_ci, wilson
@@ -158,7 +157,7 @@ def summarize(rows):
 
 
 def manifest():
-    return dict(sha256={name:sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in SOURCES},
+    return dict(sha256=source_fingerprints(SOURCES),
                 cases=CASES,development=[DEVELOPMENT.start,DEVELOPMENT.stop-1],
                 held_out=[HELD_OUT.start,HELD_OUT.stop-1],pilot=asdict(PILOT),budget=BUDGET)
 

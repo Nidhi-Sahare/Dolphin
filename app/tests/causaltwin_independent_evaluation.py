@@ -3,14 +3,13 @@ import argparse
 from collections import Counter
 from dataclasses import asdict, replace
 import gzip
-from hashlib import sha256
 import json
 from pathlib import Path
 
 import numpy as np
 
 from causaltwin import ACTIONS, DEFAULT_SETTINGS, Evidence
-from causaltwin_evaluation import sample_rng
+from causaltwin_evaluation import sample_rng, source_fingerprints
 from causaltwin_independent import (
     Acquisition, BenchOutcome, BenchProtocol, Instrument, Offer, OperatingPoint, acquire,
 )
@@ -273,7 +272,7 @@ def summarize(rows):
 
 
 def manifest():
-    return dict(sha256={name:sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in SOURCES},
+    return dict(sha256=source_fingerprints(SOURCES),
                 held_out=[HELD.start,HELD.stop-1],cases=list(CASES))
 
 
